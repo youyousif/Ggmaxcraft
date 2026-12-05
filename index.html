@@ -1,221 +1,370 @@
 
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GGMAXCRAFT</title>
 
-let scene, camera, renderer;
-let blocks = [];
-let raycaster = new THREE.Raycaster();
-let yaw = 0;
-let pitch = 0;
-let player = new THREE.Vector3(0, 2, 5);
-let keys = {};
-let moving = {};
-let running = false;
-
-const materials = [
-  new THREE.MeshLambertMaterial({ color: 0x55aa33 }),
-  new THREE.MeshLambertMaterial({ color: 0x79502c }),
-  new THREE.MeshLambertMaterial({ color: 0x888888 }),
-  new THREE.MeshLambertMaterial({ color: 0x996633 })
-];
-
-function addBlock(x, y, z, type = 0) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(1, 1, 1),
-    materials[type]
-  );
-
-  mesh.position.set(x, y, z);
-  scene.add(mesh);
-  blocks.push(mesh);
+<style>
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
-function createWorld() {
-  for (let x = -15; x <= 15; x++) {
-    for (let z = -15; z <= 15; z++) {
-      addBlock(x, 0, z, 0);
-      addBlock(x, -1, z, 1);
-      addBlock(x, -2, z, 2);
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #171717;
+  color: white;
+  overflow: hidden;
+}
+
+.screen {
+  display: none;
+  width: 100%;
+  height: 100dvh;
+}
+
+.screen.active {
+  display: flex;
+}
+
+#home {
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: linear-gradient(#237bb5, #142b45);
+}
+
+.logo {
+  font-size: 35px;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 3px 3px #333;
+  margin-bottom: 35px;
+}
+
+.menu {
+  width: 85%;
+  max-width: 350px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+button {
+  border: 2px solid #333;
+  background: #777;
+  color: white;
+  font-size: 17px;
+  padding: 13px;
+  cursor: pointer;
+  border-radius: 3px;
+}
+
+button:active {
+  background: #aaa;
+}
+
+#worlds, #settings {
+  background: #252525;
+  flex-direction: column;
+  padding: 20px;
+  gap: 15px;
+}
+
+#game {
+  position: relative;
+  background: #87ceeb;
+  overflow: hidden;
+}
+
+#gg-game {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  touch-action: none;
+}
+
+#gg-game canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.topbar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  z-index: 5;
+}
+
+.topbar button {
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  font-size: 27px;
+  pointer-events: none;
+}
+
+.controls {
+  position: absolute;
+  bottom: 25px;
+  left: 20px;
+  display: grid;
+  grid-template-columns: 48px 48px 48px;
+  grid-template-rows: 48px 48px;
+  gap: 4px;
+  z-index: 5;
+}
+
+.controls button {
+  padding: 0;
+  background: #3339;
+  touch-action: none;
+}
+
+.controls [data-move="forward"] {
+  grid-column: 2;
+}
+
+.controls [data-move="left"] {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.controls [data-move="back"] {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.controls [data-move="right"] {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.actions {
+  position: absolute;
+  bottom: 40px;
+  right: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 5;
+}
+
+.actions button {
+  width: 65px;
+  height: 55px;
+  padding: 5px;
+  background: #3339;
+  font-size: 12px;
+}
+
+.hotbar {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 3px;
+  z-index: 5;
+}
+
+.slot {
+  width: 38px;
+  height: 38px;
+  border: 2px solid #aaa;
+  background: #3339;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.slot.selected {
+  border: 3px solid white;
+  background: #7779;
+}
+
+.inventory-box {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 85%;
+  max-width: 350px;
+  background: #333;
+  padding: 15px;
+  z-index: 10;
+  border: 3px solid #999;
+}
+
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.inv-grid .slot {
+  width: 100%;
+  height: 48px;
+}
+
+.back {
+  width: 100%;
+}
+
+.small-title {
+  font-size: 22px;
+  font-weight: bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- MAIN MENU -->
+<section id="home" class="screen active">
+  <div class="logo">GGMAXCRAFT</div>
+
+  <div class="menu">
+    <button onclick="showScreen('worlds')">العب</button>
+    <button onclick="showScreen('settings')">الإعدادات</button>
+  </div>
+</section>
+
+<!-- WORLDS -->
+<section id="worlds" class="screen">
+  <div class="small-title">العوالم</div>
+  <button onclick="startGame()">إنشاء عالم جديد</button>
+  <button class="back" onclick="showScreen('home')">رجوع</button>
+</section>
+
+<!-- SETTINGS -->
+<section id="settings" class="screen">
+  <div class="small-title">الإعدادات</div>
+  <button onclick="alert('إعدادات التحكم قيد التطوير')">التحكم</button>
+  <button onclick="alert('إعدادات الفيديو قيد التطوير')">الفيديو</button>
+  <button onclick="showScreen('home')">رجوع</button>
+</section>
+
+<!-- GAME -->
+<section id="game" class="screen">
+
+  <div id="gg-game"></div>
+
+  <div class="topbar">
+    <button onclick="toggleInventory()">الحقيبة</button>
+    <button onclick="exitGame()">خروج</button>
+  </div>
+
+  <div class="crosshair">+</div>
+
+  <div class="controls">
+    <button data-move="forward">▲</button>
+    <button data-move="left">◀</button>
+    <button data-move="back">▼</button>
+    <button data-move="right">▶</button>
+  </div>
+
+  <div class="actions">
+    <button id="gg-break">تكسير</button>
+    <button id="gg-place">بناء</button>
+    <button id="gg-camera">كاميرا</button>
+  </div>
+
+  <div class="hotbar">
+    <div class="slot selected">🟩</div>
+    <div class="slot">🟫</div>
+    <div class="slot">🪨</div>
+    <div class="slot">🪵</div>
+    <div class="slot">🟩</div>
+    <div class="slot">🟫</div>
+    <div class="slot">🪨</div>
+    <div class="slot">🪵</div>
+    <div class="slot">+</div>
+  </div>
+
+  <div class="inventory-box" id="inventory">
+    <div class="small-title">الإنفنتوري</div>
+    <div class="inv-grid">
+      <div class="slot">🟩</div>
+      <div class="slot">🟫</div>
+      <div class="slot">🪨</div>
+      <div class="slot">🪵</div>
+      <div class="slot"></div>
+      <div class="slot"></div>
+      <div class="slot"></div>
+      <div class="slot"></div>
+    </div>
+    <button onclick="toggleInventory()">إغلاق</button>
+  </div>
+
+</section>
+
+<script>
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(screen => {
+    screen.classList.remove('active');
+  });
+
+  document.getElementById(id).classList.add('active');
+}
+
+function startGame() {
+  showScreen('game');
+
+  setTimeout(() => {
+    if (typeof window.startGGWorld === 'function') {
+      window.startGGWorld();
+    } else {
+      alert('محرك العالم لم يتم تحميله. تحقق من Gg-world.js');
     }
-  }
+  }, 300);
+}
 
-  // أشجار
-  for (let i = 0; i < 10; i++) {
-    const x = Math.floor(Math.random() * 20 - 10);
-    const z = Math.floor(Math.random() * 20 - 10);
+function exitGame() {
+  showScreen('home');
+}
 
-    for (let y = 1; y <= 3; y++) {
-      addBlock(x, y, z, 3);
+function toggleInventory() {
+  const inv = document.getElementById('inventory');
+
+  inv.style.display =
+    inv.style.display === 'block' ? 'none' : 'block';
+}
+
+document.querySelectorAll('.slot').forEach(slot => {
+  slot.addEventListener('click', () => {
+    document.querySelectorAll('.hotbar .slot')
+      .forEach(s => s.classList.remove('selected'));
+
+    if (slot.parentElement.classList.contains('hotbar')) {
+      slot.classList.add('selected');
     }
-
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dz = -1; dz <= 1; dz++) {
-        addBlock(x + dx, 4, z + dz, 0);
-      }
-    }
-  }
-}
-
-function aimCamera() {
-  camera.position.copy(player);
-  camera.position.y += 0.5;
-  camera.rotation.order = "YXZ";
-  camera.rotation.y = yaw;
-  camera.rotation.x = pitch;
-}
-
-function setupControls(root) {
-  document.addEventListener("keydown", e => {
-    keys[e.key.toLowerCase()] = true;
   });
+});
+</script>
 
-  document.addEventListener("keyup", e => {
-    keys[e.key.toLowerCase()] = false;
-  });
+<script type="module" src="./Gg-world.js"></script>
 
-  document.querySelectorAll("[data-move]").forEach(button => {
-    const direction = button.dataset.move;
-
-    button.addEventListener("pointerdown", e => {
-      e.preventDefault();
-      moving[direction] = true;
-    });
-
-    ["pointerup", "pointercancel", "pointerleave"].forEach(event => {
-      button.addEventListener(event, () => {
-        moving[direction] = false;
-      });
-    });
-  });
-
-  let lastX = 0;
-  let lastY = 0;
-
-  renderer.domElement.addEventListener("pointerdown", e => {
-    lastX = e.clientX;
-    lastY = e.clientY;
-    renderer.domElement.setPointerCapture(e.pointerId);
-  });
-
-  renderer.domElement.addEventListener("pointermove", e => {
-    if (e.buttons === 0 && e.pointerType === "mouse") return;
-
-    const dx = e.clientX - lastX;
-    const dy = e.clientY - lastY;
-
-    yaw -= dx * 0.004;
-    pitch -= dy * 0.004;
-    pitch = Math.max(-1.3, Math.min(1.3, pitch));
-
-    lastX = e.clientX;
-    lastY = e.clientY;
-    aimCamera();
-  });
-
-  document.getElementById("gg-break")
-    ?.addEventListener("click", breakBlock);
-
-  document.getElementById("gg-place")
-    ?.addEventListener("click", placeBlock);
-}
-
-function targetBlock() {
-  raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-  return raycaster.intersectObjects(blocks)[0];
-}
-
-function breakBlock() {
-  const hit = targetBlock();
-
-  if (!hit || hit.distance > 6) return;
-
-  scene.remove(hit.object);
-  blocks = blocks.filter(b => b !== hit.object);
-}
-
-function placeBlock() {
-  const hit = targetBlock();
-
-  if (!hit || hit.distance > 6) return;
-
-  const p = hit.object.position.clone().add(hit.face.normal);
-
-  if (blocks.some(b => b.position.distanceTo(p) < 0.1)) return;
-
-  addBlock(Math.round(p.x), Math.round(p.y), Math.round(p.z), 0);
-}
-
-function animate() {
-  if (!running) return;
-
-  requestAnimationFrame(animate);
-
-  const direction = new THREE.Vector3();
-
-  if (keys.w || moving.forward) direction.z -= 1;
-  if (keys.s || moving.back) direction.z += 1;
-  if (keys.a || moving.left) direction.x -= 1;
-  if (keys.d || moving.right) direction.x += 1;
-
-  direction.normalize();
-  direction.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-
-  player.addScaledVector(direction, 0.09);
-
-  // إبقاء اللاعب فوق الأرض
-  player.y = 2;
-
-  aimCamera();
-  renderer.render(scene, camera);
-}
-
-window.startGGWorld = function () {
-  const root = document.getElementById("gg-game");
-
-  if (!root) {
-    console.error("GGMAXCRAFT: العنصر gg-game غير موجود");
-    return;
-  }
-
-  if (running) {
-    root.style.display = "block";
-    return;
-  }
-
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x87ceeb);
-
-  camera = new THREE.PerspectiveCamera(
-    75,
-    Math.max(root.clientWidth, 1) / Math.max(root.clientHeight, 1),
-    0.1,
-    1000
-  );
-
-  renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(root.clientWidth || window.innerWidth, root.clientHeight || window.innerHeight);
-
-  root.appendChild(renderer.domElement);
-  renderer.domElement.style.width = "100%";
-  renderer.domElement.style.height = "100%";
-  renderer.domElement.style.display = "block";
-
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x667755, 2));
-
-  const sun = new THREE.DirectionalLight(0xffffff, 2);
-  sun.position.set(10, 20, 10);
-  scene.add(sun);
-
-  createWorld();
-  setupControls(root);
-
-  running = true;
-  aimCamera();
-  animate();
-
-  window.addEventListener("resize", () => {
-    camera.aspect = root.clientWidth / Math.max(root.clientHeight, 1);
-    camera.updateProjectionMatrix();
-    renderer.setSize(root.clientWidth, root.clientHeight);
-  });
-};
+</body>
+</html>
+ 
