@@ -1,171 +1,419 @@
+
 <!DOCTYPE html>
 <html lang="ar">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
-<title>Ggmaxcraft 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>GGMAXCRAFT</title>
+
 <style>
-body{margin:0;overflow:hidden;background:#87ceeb;font-family:sans-serif;touch-action:none;user-select:none}
-canvas{display:block;width:100vw;height:100vh}
-#top{position:fixed;top:8px;right:8px;display:flex;gap:4px;z-index:10;flex-wrap:wrap;justify-content:flex-end}
-.tbtn{background:rgba(15,23,42,.88);color:#fff;border:1px solid #475569;padding:6px 9px;font-size:12px;border-radius:4px}
-.tbtn.on{background:#2563eb}
-#hud{position:fixed;top:8px;left:8px;background:rgba(0,0,0,.65);color:#4ade80;padding:5px 8px;border-radius:5px;font-size:12px;z-index:10}
-.mod{display:none;position:fixed;top:48px;right:8px;width:270px;max-height:65vh;overflow-y:auto;background:rgba(15,23,42,.96);color:#fff;border:1px solid #475569;border-radius:8px;padding:10px;z-index:20}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}
-.card{padding:8px 3px;border:2px solid #475569;border-radius:5px;text-align:center;font-size:11px;font-weight:bold;text-shadow:1px 1px 2px #000}
-.card.sel{border-color:#4ade80}
-.ctrl{position:fixed;width:54px;height:54px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:2px solid rgba(255,255,255,.3);font-size:16px;z-index:10}
-#aim{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;font-size:22px;pointer-events:none;z-index:9}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  color: white;
+  background: #283d27;
+  overflow: hidden;
+}
+
+button {
+  cursor: pointer;
+  color: white;
+  background: #555;
+  border: 2px solid #aaa;
+  border-bottom: 4px solid #333;
+  padding: 13px;
+  font-size: 17px;
+  font-weight: bold;
+}
+
+button:active {
+  background: #777;
+  transform: translateY(2px);
+}
+
+.screen {
+  display: none;
+  width: 100%;
+  height: 100dvh;
+  text-align: center;
+  overflow: auto;
+  padding: 20px;
+}
+
+.screen.active {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+#home {
+  background:
+    linear-gradient(#0007,#0009),
+    repeating-linear-gradient(45deg,
+      #456b32 0px,#456b32 35px,
+      #36552b 35px,#36552b 70px);
+}
+
+.logo {
+  font-size: clamp(38px, 9vw, 65px);
+  font-weight: 1000;
+  color: #8dff5a;
+  text-shadow: 4px 5px #183313;
+  margin-bottom: 30px;
+}
+
+.menu {
+  width: min(100%, 420px);
+  display: grid;
+  gap: 10px;
+}
+
+.menu button {
+  width: 100%;
+}
+
+.sub {
+  background: #222;
+}
+
+input, select {
+  width: 100%;
+  padding: 13px;
+  margin: 8px 0;
+  background: #333;
+  color: white;
+  border: 2px solid #aaa;
+  font-size: 16px;
+}
+
+#game {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #87ceeb;
+  padding: 0;
+  overflow: hidden;
+}
+
+#game.active {
+  display: block;
+}
+
+#gg-game {
+  position: absolute;
+  inset: 0;
+}
+
+#gg-game canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.topbar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  left: 12px;
+  display: flex;
+  justify-content: space-between;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.topbar button {
+  pointer-events: auto;
+  font-size: 13px;
+  padding: 9px;
+}
+
+.crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%,-50%);
+  font-size: 27px;
+  text-shadow: 1px 1px 4px black;
+  pointer-events: none;
+}
+
+.controls {
+  position: absolute;
+  bottom: 20px;
+  left: 15px;
+  display: grid;
+  grid-template-columns: repeat(3, 49px);
+  gap: 5px;
+  z-index: 5;
+}
+
+.controls button {
+  width: 49px;
+  height: 49px;
+  padding: 0;
+  background: #3339;
+  border: 2px solid #ddd;
+  touch-action: none;
+}
+
+.actions {
+  position: absolute;
+  right: 15px;
+  bottom: 85px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 5;
+}
+
+.actions button {
+  background: #333b;
+  font-size: 13px;
+  padding: 12px;
+}
+
+.hotbar {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 3px;
+  z-index: 5;
+}
+
+.slot {
+  width: 42px;
+  height: 42px;
+  background: #333b;
+  border: 2px solid #aaa;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+}
+
+.slot.selected {
+  border: 3px solid white;
+}
+
+#inventory {
+  position: absolute;
+  inset: 0;
+  background: #000c;
+  display: none;
+  z-index: 10;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.inventory-box {
+  background: #555;
+  border: 4px solid #aaa;
+  padding: 15px;
+  width: min(100%, 400px);
+}
+
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(5,1fr);
+  gap: 7px;
+  margin: 15px 0;
+}
+
+.inv-grid button {
+  aspect-ratio: 1;
+  font-size: 22px;
+  padding: 2px;
+}
+
+.notice {
+  color: #caffaa;
+  margin: 12px;
+}
 </style>
 </head>
-<body>
-<div id="aim">+</div>
-<div id="hud">اليد اليسرى: سيف ألماس</div>
-<div id="top">
-  <button class="tbtn" onclick="openM('pMod')">Players</button>
-  <button class="tbtn" id="bF5" onclick="f5=!f5;this.classList.toggle('on',f5)">F5</button>
-  <button class="tbtn" onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})">Fullscreen</button>
-  <button class="tbtn" onclick="openM('cMod')">Chat</button>
-  <button class="tbtn" onclick="mic=!mic;this.innerText=mic?'Mic: ON':'Mic: off';this.classList.toggle('on',mic)">Mic: off</button>
-  <button class="tbtn" onclick="openM('iMod')">Inventory [E]</button>
-  <button class="tbtn" onclick="openM('mMod')">Menu</button>
-</div>
-<div id="pMod" class="mod"><b>اللاعبون:</b><br>• Yousid123 (أنت)</div>
-<div id="cMod" class="mod"><div id="clog" style="height:70px;overflow-y:auto;font-size:12px">[النظام]: أهلاً بك!</div><input id="cinp" style="width:70%"><button onclick="sendC()">إرسال</button></div>
-<div id="mMod" class="mod"><button style="width:100%;padding:8px;background:#ef4444;color:#fff;border:0" onclick="location.reload()">إعادة العالم</button></div>
-<div id="iMod" class="mod"><b>الأسلحة والبلوكات:</b><div id="invGrid" class="grid"></div></div>
 
-<button class="ctrl" style="bottom:85px;left:60px" id="bW">⬆️</button>
-<button class="ctrl" style="bottom:20px;left:60px" id="bS">⬇️</button>
-<button class="ctrl" style="bottom:52px;left:10px" id="bA">⬅️</button>
-<button class="ctrl" style="bottom:52px;left:110px" id="bD">➡️</button>
-<button class="ctrl" style="bottom:115px;right:15px;font-size:13px;background:rgba(34,197,94,.8)" onclick="actPlace()">بناء</button>
-<button class="ctrl" style="bottom:115px;right:80px;font-size:13px;background:rgba(239,68,68,.8)" onclick="actHit()">ضرب</button>
-<button class="ctrl" style="bottom:45px;right:20px;width:64px;height:64px" id="bJ">قفز</button>
-<canvas id="cv"></canvas>
+<body>
+
+<!-- HOME -->
+<section id="home" class="screen active">
+  <div class="logo">GGMAXCRAFT</div>
+  <div class="menu">
+    <button onclick="showScreen('worlds')">▶ العب</button>
+    <button onclick="showScreen('servers')">🌐 السيرفرات</button>
+    <button onclick="showScreen('settings')">⚙ الإعدادات</button>
+    <button onclick="showScreen('store')">🛒 المتجر</button>
+  </div>
+  <p>© 2026 GGMAXCRAFT</p>
+</section>
+
+<!-- WORLDS -->
+<section id="worlds" class="screen sub">
+  <h1>العوالم</h1>
+  <div class="menu">
+    <input id="worldName" value="GGMAX World"
+           placeholder="اسم العالم">
+
+    <select id="gameMode">
+      <option value="survival">Survival</option>
+      <option value="creative">Creative</option>
+    </select>
+
+    <button onclick="startGame()">إنشاء عالم واللعب</button>
+    <button onclick="showScreen('home')">رجوع</button>
+  </div>
+</section>
+
+<!-- SERVERS -->
+<section id="servers" class="screen sub">
+  <h1>السيرفرات</h1>
+  <p>قائمة السيرفرات</p>
+  <div class="menu">
+    <input id="serverAddress"
+           placeholder="عنوان السيرفر">
+    <button onclick="joinServer()">إضافة سيرفر</button>
+    <p id="serverMessage" class="notice"></p>
+    <button onclick="showScreen('home')">رجوع</button>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="settings" class="screen sub">
+  <h1>الإعدادات</h1>
+  <div class="menu">
+    <label>حساسية الكاميرا</label>
+    <input type="range" min="1" max="100" value="50">
+    <label>جودة الرسومات</label>
+    <select>
+      <option>عالية</option>
+      <option>متوسطة</option>
+      <option>منخفضة</option>
+    </select>
+    <label>الصوت</label>
+    <input type="range" min="0" max="100" value="70">
+    <button onclick="showScreen('home')">رجوع</button>
+  </div>
+</section>
+
+<!-- STORE -->
+<section id="store" class="screen sub">
+  <h1>المتجر</h1>
+  <p>محتوى GGMAXCRAFT قريباً</p>
+  <button onclick="showScreen('home')">رجوع</button>
+</section>
+
+<!-- GAME -->
+<section id="game">
+
+  <div id="gg-game"></div>
+
+  <div class="topbar">
+    <button onclick="exitGame()">☰ القائمة</button>
+    <button id="gg-camera">تبديل الكاميرا</button>
+    <button onclick="toggleInventory()">🎒</button>
+  </div>
+
+  <div class="crosshair">+</div>
+
+  <div class="controls">
+    <span></span>
+    <button data-move="forward">▲</button>
+    <span></span>
+    <button data-move="left">◀</button>
+    <button data-move="backward">▼</button>
+    <button data-move="right">▶</button>
+    <span></span>
+    <button data-move="jump">⬆</button>
+  </div>
+
+  <div class="actions">
+    <button id="gg-break">⛏ تكسير</button>
+    <button id="gg-place">▦ بناء</button>
+  </div>
+
+  <div class="hotbar">
+    <button class="slot selected">🟩</button>
+    <button class="slot">🪨</button>
+    <button class="slot">🪵</button>
+    <button class="slot">🧱</button>
+    <button class="slot">⚔️</button>
+    <button class="slot">⛏️</button>
+  </div>
+
+  <div id="inventory">
+    <div class="inventory-box">
+      <h2>Inventory</h2>
+      <div class="inv-grid">
+        <button>🟩</button>
+        <button>🪨</button>
+        <button>🪵</button>
+        <button>🧱</button>
+        <button>🌳</button>
+        <button>⚔️</button>
+        <button>⛏️</button>
+        <button>🪓</button>
+        <button>🪣</button>
+        <button>💎</button>
+      </div>
+      <button onclick="toggleInventory()">إغلاق</button>
+    </div>
+  </div>
+
+</section>
 
 <script>
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-function rsz(){cv.width=window.innerWidth;cv.height=window.innerHeight}rsz();window.onresize=rsz;
+function showScreen(id) {
+  document.querySelectorAll('.screen, #game')
+    .forEach(el => el.classList.remove('active'));
 
-const ITEMS=[
-  {n:'سيف ألماس',top:'#80deea',side:'#00acc1',w:1},{n:'سيف نذرايت',top:'#6d4c41',side:'#3e2723',w:1},
-  {n:'فأس قتال',top:'#cfd8dc',side:'#78909c',w:1},{n:'مطرقة Mace',top:'#90a4ae',side:'#455a64',w:1},
-  {n:'عشب',top:'#66bb6a',side:'#5d4037',w:0},{n:'خشب',top:'#a1887f',side:'#6d4c41',w:0},
-  {n:'حجر',top:'#9e9e9e',side:'#616161',w:0},{n:'طوب',top:'#e53935',side:'#b71c1c',w:0},
-  {n:'زجاج',top:'#e0f7fa',side:'#80deea',w:0},{n:'ماء',top:'#4fc3f7',side:'#0288d1',w:0},
-  {n:'لافا',top:'#ff7043',side:'#d84315',w:0},{n:'ذهب',top:'#ffe082',side:'#ffa000',w:0},
-  {n:'ألماس',top:'#4dd0e1',side:'#0097a7',w:0},{n:'زمرد',top:'#69f0ae',side:'#00c853',w:0},
-  {n:'أوبسيديان',top:'#5e35b1',side:'#311b92',w:0},{n:'TNT',top:'#ef5350',side:'#c62828',w:0}
-];
-let sel=ITEMS[0],f5=false,mic=false,sw=0;
-const ig=document.getElementById('invGrid');
-ITEMS.forEach((it,i)=>{
-  const d=document.createElement('div');d.className='card'+(i==0?' sel':'');d.style.background=it.side;d.innerText=it.n;
-  d.onclick=()=>{sel=it;document.querySelectorAll('.card').forEach(x=>x.classList.remove('sel'));d.classList.add('sel');document.getElementById('hud').innerText='اليد اليسرى: '+it.n;openM('iMod')};
-  ig.appendChild(d);
-});
+  document.getElementById(id).classList.add('active');
+}
 
-const blocks=[],mobs=[];
-for(let x=-16;x<=16;x++)for(let z=-16;z<=16;z++){
-  blocks.push({x,y:0,z,top:'#66bb6a',side:'#5d4037'});
-  if(Math.abs(x)>3&&Math.random()<.03){
-    blocks.push({x,y:1,z,top:'#6d4c41',side:'#4e342e'},{x,y:2,z,top:'#6d4c41',side:'#4e342e'},{x,y:3,z,top:'#43a047',side:'#2e7d32'});
+function startGame() {
+  showScreen('game');
+
+  if (typeof window.startGGWorld === 'function') {
+    window.startGGWorld();
+  } else {
+    alert('محرك العالم غير مربوط بعد. أضف gg-world.js');
   }
 }
-const mTypes=[{top:'#66bb6a',side:'#1e88e5'},{top:'#f5f5f5',side:'#bdbdbd'},{top:'#43a047',side:'#2e7d32'},{top:'#212121',side:'#000000'},{top:'#f8bbd0',side:'#f06292'},{top:'#ffffff',side:'#e0e0e0'}];
-for(let i=0;i<10;i++){const t=mTypes[i%6];mobs.push({x:(Math.random()-.5)*20,y:1,z:(Math.random()-.5)*20,top:t.top,side:t.side,hp:3,d:Math.random()*6.28});}
 
-let px=0,py=2.3,pz=6,yaw=0,pitch=-0.28,vy=0,grd=true,lx=0,ly=0,drg=false;
-const keys={};
-window.onkeydown=e=>{keys[e.code]=true;if(e.code=='KeyE')openM('iMod');if(e.code=='F5'){e.preventDefault();f5=!f5}};
-window.onkeyup=e=>keys[e.code]=false;
-cv.ontouchstart=e=>{lx=e.touches[0].clientX;ly=e.touches[0].clientY};
-cv.ontouchmove=e=>{yaw-=(e.touches[0].clientX-lx)*.006;pitch=Math.max(-1,Math.min(1,pitch-(e.touches[0].clientY-ly)*.006));lx=e.touches[0].clientX;ly=e.touches[0].clientY};
-cv.onmousedown=e=>{drg=true;lx=e.clientX;ly=e.clientY};
-window.onmouseup=()=>drg=false;
-window.onmousemove=e=>{if(!drg)return;yaw-=(e.clientX-lx)*.005;pitch=Math.max(-1,Math.min(1,pitch-(e.clientY-ly)*.005));lx=e.clientX;ly=e.clientY};
-
-function bnd(id,c){const e=document.getElementById(id);e.ontouchstart=v=>{v.preventDefault();keys[c]=true};e.ontouchend=v=>{v.preventDefault();keys[c]=false};e.onmousedown=()=>keys[c]=true;e.onmouseup=()=>keys[c]=false}
-bnd('bW','KeyW');bnd('bS','KeyS');bnd('bA','KeyA');bnd('bD','KeyD');bnd('bJ','Space');
-
-function openM(id){const e=document.getElementById(id),o=e.style.display=='block';document.querySelectorAll('.mod').forEach(m=>m.style.display='none');e.style.display=o?'none':'block'}
-function sendC(){const i=document.getElementById('cinp');if(!i.value)return;document.getElementById('clog').innerHTML+=`<div><b>Yousid123:</b> ${i.value}</div>`;i.value=''}
-
-function actHit(){
-  sw=1;
-  const fx=px-Math.sin(yaw)*2.5,fz=pz-Math.cos(yaw)*2.5;
-  for(let i=mobs.length-1;i>=0;i--)if(Math.hypot(mobs[i].x-fx,mobs[i].z-fz)<2.5){mobs[i].hp--;if(mobs[i].hp<=0)mobs.splice(i,1);return}
-  for(let i=blocks.length-1;i>=0;i--)if(blocks[i].y>0&&Math.hypot(blocks[i].x-fx,blocks[i].z-fz)<2.5){blocks.splice(i,1);return}
-}
-function actPlace(){
-  sw=1;if(sel.w)return;
-  const bx=Math.round(px-Math.sin(yaw)*3),bz=Math.round(pz-Math.cos(yaw)*3);
-  blocks.push({x:bx,y:1,z:bz,top:sel.top,side:sel.side});
+function exitGame() {
+  showScreen('home');
 }
 
-function proj(x,y,z){
-  const dx=x-px,dy=y-py,dz=z-pz;
-  const rx=dx*Math.cos(yaw)-dz*Math.sin(yaw);
-  const rz=dx*Math.sin(yaw)+dz*Math.cos(yaw);
-  const ry=dy*Math.cos(pitch)-rz*Math.sin(pitch);
-  const fz=dy*Math.sin(pitch)+rz*Math.cos(pitch);
-  if(fz>=-0.2)return null;
-  const s=480/(-fz);
-  return{sx:cv.width/2+rx*s,sy:cv.height/2-ry*s,s,z:-fz};
+function toggleInventory() {
+  const inv = document.getElementById('inventory');
+  inv.style.display =
+    inv.style.display === 'flex' ? 'none' : 'flex';
 }
 
-// رسم مكعب 3D ثلاثي الأبعاد حقيقي (وجه علوي + وجه أمامي + وجه جانبي)
-function drawCube3D(p,w,h,topCol,sideCol){
-  const x=p.sx-w/2,y=p.sy-h/2,d=w*0.28;
-  // الوجه الجانبي (ظل داكن)
-  ctx.fillStyle='rgba(0,0,0,0.35)';
-  ctx.fillStyle=sideCol;
-  ctx.beginPath();ctx.moveTo(x+w,y);ctx.lineTo(x+w+d,y-d);ctx.lineTo(x+w+d,y+h-d);ctx.lineTo(x+w,y+h);ctx.closePath();ctx.fill();
-  ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fill();
-  // الوجه العلوي (مضيء)
-  ctx.fillStyle=topCol;
-  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+d,y-d);ctx.lineTo(x+w+d,y-d);ctx.lineTo(x+w,y);ctx.closePath();ctx.fill();
-  // الوجه الأمامي
-  ctx.fillStyle=sideCol;
-  ctx.fillRect(x,y,w,h);
-  // حواف المكعب
-  ctx.strokeStyle='rgba(0,0,0,0.3)';ctx.lineWidth=1;
-  ctx.strokeRect(x,y,w,h);
+function joinServer() {
+  document.getElementById('serverMessage').textContent =
+    'نظام الاتصال بالسيرفر يحتاج ربطاً بالخادم.';
 }
 
-function loop(){
-  requestAnimationFrame(loop);
-  const sp=.15;
-  if(keys['KeyW']){px-=Math.sin(yaw)*sp;pz-=Math.cos(yaw)*sp}
-  if(keys['KeyS']){px+=Math.sin(yaw)*sp;pz+=Math.cos(yaw)*sp}
-  if(keys['KeyA']){px-=Math.cos(yaw)*sp;pz+=Math.sin(yaw)*sp}
-  if(keys['KeyD']){px+=Math.cos(yaw)*sp;pz-=Math.sin(yaw)*sp}
-  if(keys['Space']&&grd){vy=.25;grd=false}
-  vy-=.015;py+=vy;if(py<=2.3){py=2.3;vy=0;grd=true}
-
-  ctx.fillStyle='#87ceeb';ctx.fillRect(0,0,cv.width,cv.height);
-  const list=[];
-  blocks.forEach(b=>{const p=proj(b.x,b.y,b.z);if(p&&p.z<32)list.push({...p,top:b.top,side:b.side,h:1})});
-  mobs.forEach(m=>{
-    m.x+=Math.sin(m.d)*.02;m.z+=Math.cos(m.d)*.02;if(Math.random()<.02)m.d=Math.random()*6.28;
-    const p=proj(m.x,m.y,m.z);if(p&&p.z<32)list.push({...p,top:m.top,side:m.side,h:1.7});
+// Hotbar selection
+document.querySelectorAll('.slot').forEach(slot => {
+  slot.addEventListener('click', () => {
+    document.querySelectorAll('.slot')
+      .forEach(s => s.classList.remove('selected'));
+    slot.classList.add('selected');
   });
-  if(f5){const p=proj(px-Math.sin(yaw)*2,1,pz-Math.cos(yaw)*2);if(p)list.push({...p,top:'#ffcc99',side:'#00acc1',h:1.8})}
-
-  list.sort((a,b)=>b.z-a.z);
-  list.forEach(o=>drawCube3D(o,o.s,o.s*o.h,o.top,o.side));
-
-  // اليد اليسرى 3D
-  if(!f5){
-    const off=sw>0?Math.sin(sw*3.14)*40:0;if(sw>0)sw-=.1;
-    drawCube3D({sx:65,sy:cv.height-70+off},42,130,'#ffe0b2','#e0ac69');
-    if(sel.w)drawCube3D({sx:65,sy:cv.height-180+off},16,95,sel.top,sel.side);
-    else drawCube3D({sx:65,sy:cv.height-155+off},55,55,sel.top,sel.side);
-  }
-}
-loop();
+});
 </script>
+
+<!-- 3D WORLD ENGINE -->
+<script type="module" src="/gg-world.js"></script>
+
 </body>
 </html>
