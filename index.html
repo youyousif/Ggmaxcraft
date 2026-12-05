@@ -1,419 +1,221 @@
 
-<!DOCTYPE html>
-<html lang="ar">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>GGMAXCRAFT</title>
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
 
-<style>
-* {
-  box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
+let scene, camera, renderer;
+let blocks = [];
+let raycaster = new THREE.Raycaster();
+let yaw = 0;
+let pitch = 0;
+let player = new THREE.Vector3(0, 2, 5);
+let keys = {};
+let moving = {};
+let running = false;
+
+const materials = [
+  new THREE.MeshLambertMaterial({ color: 0x55aa33 }),
+  new THREE.MeshLambertMaterial({ color: 0x79502c }),
+  new THREE.MeshLambertMaterial({ color: 0x888888 }),
+  new THREE.MeshLambertMaterial({ color: 0x996633 })
+];
+
+function addBlock(x, y, z, type = 0) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    materials[type]
+  );
+
+  mesh.position.set(x, y, z);
+  scene.add(mesh);
+  blocks.push(mesh);
 }
 
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  color: white;
-  background: #283d27;
-  overflow: hidden;
-}
+function createWorld() {
+  for (let x = -15; x <= 15; x++) {
+    for (let z = -15; z <= 15; z++) {
+      addBlock(x, 0, z, 0);
+      addBlock(x, -1, z, 1);
+      addBlock(x, -2, z, 2);
+    }
+  }
 
-button {
-  cursor: pointer;
-  color: white;
-  background: #555;
-  border: 2px solid #aaa;
-  border-bottom: 4px solid #333;
-  padding: 13px;
-  font-size: 17px;
-  font-weight: bold;
-}
+  // أشجار
+  for (let i = 0; i < 10; i++) {
+    const x = Math.floor(Math.random() * 20 - 10);
+    const z = Math.floor(Math.random() * 20 - 10);
 
-button:active {
-  background: #777;
-  transform: translateY(2px);
-}
+    for (let y = 1; y <= 3; y++) {
+      addBlock(x, y, z, 3);
+    }
 
-.screen {
-  display: none;
-  width: 100%;
-  height: 100dvh;
-  text-align: center;
-  overflow: auto;
-  padding: 20px;
-}
-
-.screen.active {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-#home {
-  background:
-    linear-gradient(#0007,#0009),
-    repeating-linear-gradient(45deg,
-      #456b32 0px,#456b32 35px,
-      #36552b 35px,#36552b 70px);
-}
-
-.logo {
-  font-size: clamp(38px, 9vw, 65px);
-  font-weight: 1000;
-  color: #8dff5a;
-  text-shadow: 4px 5px #183313;
-  margin-bottom: 30px;
-}
-
-.menu {
-  width: min(100%, 420px);
-  display: grid;
-  gap: 10px;
-}
-
-.menu button {
-  width: 100%;
-}
-
-.sub {
-  background: #222;
-}
-
-input, select {
-  width: 100%;
-  padding: 13px;
-  margin: 8px 0;
-  background: #333;
-  color: white;
-  border: 2px solid #aaa;
-  font-size: 16px;
-}
-
-#game {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: #87ceeb;
-  padding: 0;
-  overflow: hidden;
-}
-
-#game.active {
-  display: block;
-}
-
-#gg-game {
-  position: absolute;
-  inset: 0;
-}
-
-#gg-game canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  touch-action: none;
-}
-
-.topbar {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  left: 12px;
-  display: flex;
-  justify-content: space-between;
-  z-index: 5;
-  pointer-events: none;
-}
-
-.topbar button {
-  pointer-events: auto;
-  font-size: 13px;
-  padding: 9px;
-}
-
-.crosshair {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%,-50%);
-  font-size: 27px;
-  text-shadow: 1px 1px 4px black;
-  pointer-events: none;
-}
-
-.controls {
-  position: absolute;
-  bottom: 20px;
-  left: 15px;
-  display: grid;
-  grid-template-columns: repeat(3, 49px);
-  gap: 5px;
-  z-index: 5;
-}
-
-.controls button {
-  width: 49px;
-  height: 49px;
-  padding: 0;
-  background: #3339;
-  border: 2px solid #ddd;
-  touch-action: none;
-}
-
-.actions {
-  position: absolute;
-  right: 15px;
-  bottom: 85px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  z-index: 5;
-}
-
-.actions button {
-  background: #333b;
-  font-size: 13px;
-  padding: 12px;
-}
-
-.hotbar {
-  position: absolute;
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 3px;
-  z-index: 5;
-}
-
-.slot {
-  width: 42px;
-  height: 42px;
-  background: #333b;
-  border: 2px solid #aaa;
-  display: grid;
-  place-items: center;
-  font-size: 22px;
-}
-
-.slot.selected {
-  border: 3px solid white;
-}
-
-#inventory {
-  position: absolute;
-  inset: 0;
-  background: #000c;
-  display: none;
-  z-index: 10;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-
-.inventory-box {
-  background: #555;
-  border: 4px solid #aaa;
-  padding: 15px;
-  width: min(100%, 400px);
-}
-
-.inv-grid {
-  display: grid;
-  grid-template-columns: repeat(5,1fr);
-  gap: 7px;
-  margin: 15px 0;
-}
-
-.inv-grid button {
-  aspect-ratio: 1;
-  font-size: 22px;
-  padding: 2px;
-}
-
-.notice {
-  color: #caffaa;
-  margin: 12px;
-}
-</style>
-</head>
-
-<body>
-
-<!-- HOME -->
-<section id="home" class="screen active">
-  <div class="logo">GGMAXCRAFT</div>
-  <div class="menu">
-    <button onclick="showScreen('worlds')">▶ العب</button>
-    <button onclick="showScreen('servers')">🌐 السيرفرات</button>
-    <button onclick="showScreen('settings')">⚙ الإعدادات</button>
-    <button onclick="showScreen('store')">🛒 المتجر</button>
-  </div>
-  <p>© 2026 GGMAXCRAFT</p>
-</section>
-
-<!-- WORLDS -->
-<section id="worlds" class="screen sub">
-  <h1>العوالم</h1>
-  <div class="menu">
-    <input id="worldName" value="GGMAX World"
-           placeholder="اسم العالم">
-
-    <select id="gameMode">
-      <option value="survival">Survival</option>
-      <option value="creative">Creative</option>
-    </select>
-
-    <button onclick="startGame()">إنشاء عالم واللعب</button>
-    <button onclick="showScreen('home')">رجوع</button>
-  </div>
-</section>
-
-<!-- SERVERS -->
-<section id="servers" class="screen sub">
-  <h1>السيرفرات</h1>
-  <p>قائمة السيرفرات</p>
-  <div class="menu">
-    <input id="serverAddress"
-           placeholder="عنوان السيرفر">
-    <button onclick="joinServer()">إضافة سيرفر</button>
-    <p id="serverMessage" class="notice"></p>
-    <button onclick="showScreen('home')">رجوع</button>
-  </div>
-</section>
-
-<!-- SETTINGS -->
-<section id="settings" class="screen sub">
-  <h1>الإعدادات</h1>
-  <div class="menu">
-    <label>حساسية الكاميرا</label>
-    <input type="range" min="1" max="100" value="50">
-    <label>جودة الرسومات</label>
-    <select>
-      <option>عالية</option>
-      <option>متوسطة</option>
-      <option>منخفضة</option>
-    </select>
-    <label>الصوت</label>
-    <input type="range" min="0" max="100" value="70">
-    <button onclick="showScreen('home')">رجوع</button>
-  </div>
-</section>
-
-<!-- STORE -->
-<section id="store" class="screen sub">
-  <h1>المتجر</h1>
-  <p>محتوى GGMAXCRAFT قريباً</p>
-  <button onclick="showScreen('home')">رجوع</button>
-</section>
-
-<!-- GAME -->
-<section id="game">
-
-  <div id="gg-game"></div>
-
-  <div class="topbar">
-    <button onclick="exitGame()">☰ القائمة</button>
-    <button id="gg-camera">تبديل الكاميرا</button>
-    <button onclick="toggleInventory()">🎒</button>
-  </div>
-
-  <div class="crosshair">+</div>
-
-  <div class="controls">
-    <span></span>
-    <button data-move="forward">▲</button>
-    <span></span>
-    <button data-move="left">◀</button>
-    <button data-move="backward">▼</button>
-    <button data-move="right">▶</button>
-    <span></span>
-    <button data-move="jump">⬆</button>
-  </div>
-
-  <div class="actions">
-    <button id="gg-break">⛏ تكسير</button>
-    <button id="gg-place">▦ بناء</button>
-  </div>
-
-  <div class="hotbar">
-    <button class="slot selected">🟩</button>
-    <button class="slot">🪨</button>
-    <button class="slot">🪵</button>
-    <button class="slot">🧱</button>
-    <button class="slot">⚔️</button>
-    <button class="slot">⛏️</button>
-  </div>
-
-  <div id="inventory">
-    <div class="inventory-box">
-      <h2>Inventory</h2>
-      <div class="inv-grid">
-        <button>🟩</button>
-        <button>🪨</button>
-        <button>🪵</button>
-        <button>🧱</button>
-        <button>🌳</button>
-        <button>⚔️</button>
-        <button>⛏️</button>
-        <button>🪓</button>
-        <button>🪣</button>
-        <button>💎</button>
-      </div>
-      <button onclick="toggleInventory()">إغلاق</button>
-    </div>
-  </div>
-
-</section>
-
-<script>
-function showScreen(id) {
-  document.querySelectorAll('.screen, #game')
-    .forEach(el => el.classList.remove('active'));
-
-  document.getElementById(id).classList.add('active');
-}
-
-function startGame() {
-  showScreen('game');
-
-  if (typeof window.startGGWorld === 'function') {
-    window.startGGWorld();
-  } else {
-    alert('محرك العالم غير مربوط بعد. أضف gg-world.js');
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        addBlock(x + dx, 4, z + dz, 0);
+      }
+    }
   }
 }
 
-function exitGame() {
-  showScreen('home');
+function aimCamera() {
+  camera.position.copy(player);
+  camera.position.y += 0.5;
+  camera.rotation.order = "YXZ";
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
 }
 
-function toggleInventory() {
-  const inv = document.getElementById('inventory');
-  inv.style.display =
-    inv.style.display === 'flex' ? 'none' : 'flex';
-}
-
-function joinServer() {
-  document.getElementById('serverMessage').textContent =
-    'نظام الاتصال بالسيرفر يحتاج ربطاً بالخادم.';
-}
-
-// Hotbar selection
-document.querySelectorAll('.slot').forEach(slot => {
-  slot.addEventListener('click', () => {
-    document.querySelectorAll('.slot')
-      .forEach(s => s.classList.remove('selected'));
-    slot.classList.add('selected');
+function setupControls(root) {
+  document.addEventListener("keydown", e => {
+    keys[e.key.toLowerCase()] = true;
   });
-});
-</script>
 
-<!-- 3D WORLD ENGINE -->
-<script type="module" src="/gg-world.js"></script>
+  document.addEventListener("keyup", e => {
+    keys[e.key.toLowerCase()] = false;
+  });
 
-</body>
-</html>
+  document.querySelectorAll("[data-move]").forEach(button => {
+    const direction = button.dataset.move;
+
+    button.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      moving[direction] = true;
+    });
+
+    ["pointerup", "pointercancel", "pointerleave"].forEach(event => {
+      button.addEventListener(event, () => {
+        moving[direction] = false;
+      });
+    });
+  });
+
+  let lastX = 0;
+  let lastY = 0;
+
+  renderer.domElement.addEventListener("pointerdown", e => {
+    lastX = e.clientX;
+    lastY = e.clientY;
+    renderer.domElement.setPointerCapture(e.pointerId);
+  });
+
+  renderer.domElement.addEventListener("pointermove", e => {
+    if (e.buttons === 0 && e.pointerType === "mouse") return;
+
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+
+    yaw -= dx * 0.004;
+    pitch -= dy * 0.004;
+    pitch = Math.max(-1.3, Math.min(1.3, pitch));
+
+    lastX = e.clientX;
+    lastY = e.clientY;
+    aimCamera();
+  });
+
+  document.getElementById("gg-break")
+    ?.addEventListener("click", breakBlock);
+
+  document.getElementById("gg-place")
+    ?.addEventListener("click", placeBlock);
+}
+
+function targetBlock() {
+  raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+  return raycaster.intersectObjects(blocks)[0];
+}
+
+function breakBlock() {
+  const hit = targetBlock();
+
+  if (!hit || hit.distance > 6) return;
+
+  scene.remove(hit.object);
+  blocks = blocks.filter(b => b !== hit.object);
+}
+
+function placeBlock() {
+  const hit = targetBlock();
+
+  if (!hit || hit.distance > 6) return;
+
+  const p = hit.object.position.clone().add(hit.face.normal);
+
+  if (blocks.some(b => b.position.distanceTo(p) < 0.1)) return;
+
+  addBlock(Math.round(p.x), Math.round(p.y), Math.round(p.z), 0);
+}
+
+function animate() {
+  if (!running) return;
+
+  requestAnimationFrame(animate);
+
+  const direction = new THREE.Vector3();
+
+  if (keys.w || moving.forward) direction.z -= 1;
+  if (keys.s || moving.back) direction.z += 1;
+  if (keys.a || moving.left) direction.x -= 1;
+  if (keys.d || moving.right) direction.x += 1;
+
+  direction.normalize();
+  direction.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+
+  player.addScaledVector(direction, 0.09);
+
+  // إبقاء اللاعب فوق الأرض
+  player.y = 2;
+
+  aimCamera();
+  renderer.render(scene, camera);
+}
+
+window.startGGWorld = function () {
+  const root = document.getElementById("gg-game");
+
+  if (!root) {
+    console.error("GGMAXCRAFT: العنصر gg-game غير موجود");
+    return;
+  }
+
+  if (running) {
+    root.style.display = "block";
+    return;
+  }
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87ceeb);
+
+  camera = new THREE.PerspectiveCamera(
+    75,
+    Math.max(root.clientWidth, 1) / Math.max(root.clientHeight, 1),
+    0.1,
+    1000
+  );
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(root.clientWidth || window.innerWidth, root.clientHeight || window.innerHeight);
+
+  root.appendChild(renderer.domElement);
+  renderer.domElement.style.width = "100%";
+  renderer.domElement.style.height = "100%";
+  renderer.domElement.style.display = "block";
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x667755, 2));
+
+  const sun = new THREE.DirectionalLight(0xffffff, 2);
+  sun.position.set(10, 20, 10);
+  scene.add(sun);
+
+  createWorld();
+  setupControls(root);
+
+  running = true;
+  aimCamera();
+  animate();
+
+  window.addEventListener("resize", () => {
+    camera.aspect = root.clientWidth / Math.max(root.clientHeight, 1);
+    camera.updateProjectionMatrix();
+    renderer.setSize(root.clientWidth, root.clientHeight);
+  });
+};
