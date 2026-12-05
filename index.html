@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>ggmaxcraft</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="joinScreen" class="overlay">
+    <div class="panel">
+      <div class="logo">GGMAX<span>CRAFT</span></div>
+      <p class="muted">MULTIPLAYER • VOXEL PVP</p>
+      <input id="nameInput" maxlength="18" placeholder="Your player name" value="Player">
+      <button id="joinBtn" class="primary">JOIN SERVER</button>
+      <small>Starter build • Best on a phone or computer</small>
+    </div>
+  </div>
+
+  <main id="game" class="hidden">
+    <div id="hud">
+      <div class="brand">GGMAXCRAFT <small>PVP</small></div>
+      <div class="hudRight"><span id="online">0 online</span><button id="voiceBtn">🎙 Voice: Off</button></div>
+    </div>
+    <div id="crosshair">+</div>
+    <div id="weaponBar">
+      <button data-weapon="Sword" class="weapon selected">⚔ Sword</button>
+      <button data-weapon="Mace" class="weapon">🔨 Mace</button>
+      <button data-weapon="Spear" class="weapon">🔱 Spear</button>
+      <button data-weapon="Axe" class="weapon">🪓 Axe</button>
+      <button id="attackBtn" class="attack">ATTACK</button>
+    </div>
+    <div id="leftPanel" class="glass">
+      <h3>PLAYERS <span id="count">0</span></h3><div id="playersList"></div>
+    </div>
+    <div id="chatPanel" class="glass">
+      <div id="chatLog"></div>
+      <form id="chatForm"><input id="chatInput" maxlength="180" placeholder="Type a message…"><button>➤</button></form>
+    </div>
+    <div id="hint">WASD / arrow keys to move • choose a weapon and tap ATTACK</div>
+    <div id="mobilePad"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="client.js"></script>
+</body></html>
