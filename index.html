@@ -157,7 +157,7 @@ function togFS(){if(!document.fullscreenElement)document.documentElement.request
 let mic=false;function togMic(){mic=!mic;const b=document.getElementById('bMic');b.innerText=mic?'Mic: ON':'Mic: off';b.classList.toggle('on',mic)}
 function sendC(){const i=document.getElementById('cinp');if(!i.value.trim())return;document.getElementById('clog').innerHTML+=<div><b>Yousid123:</b> ${i.value}</div>;i.value=''}
 // الحركة
-const pos=new THREE.Vector3(0,4,0),keys={};let yaw=0,pitch=-.25,vy=0,grd=false,lx=0,ly=0,drg=false;
+const pos=new THREE.Vector3(0,4,0),keys={};let yaw=0,pitch=-.35,vy=0,grd=false,lx=0,ly=0,drg=false;
 window.addEventListener('keydown',e=>{if(document.activeElement.tagName=='INPUT')return;keys[e.code]=true;if(e.code=='KeyE')openM('iMod');if(e.code=='F5'){e.preventDefault();togF5()}});
 window.addEventListener('keyup',e=>keys[e.code]=false);
 ren.domElement.addEventListener('touchstart',e=>{lx=e.touches[0].clientX;ly=e.touches[0].clientY});
