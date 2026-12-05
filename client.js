@@ -41,6 +41,14 @@ for (let x = -12; x <= 12; x++) {
   }
 }
 
+// التحكم في النوافذ المنبثقة
+function toggleModal(id) {
+  const el = document.getElementById(id);
+  const isOpen = el.style.display === 'block';
+  document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+  el.style.display = isOpen ? 'none' : 'block';
+}
+
 let thirdPerson = false;
 function toggleF5() {
   thirdPerson = !thirdPerson;
@@ -48,18 +56,46 @@ function toggleF5() {
   document.getElementById('btnF5').classList.toggle('active', thirdPerson);
 }
 
-function toggleBlocks() {
-  const m = document.getElementById('blocksModal');
-  m.style.display = m.style.display === 'block' ? 'none' : 'block';
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen();
+  }
+}
+
+let micOn = false;
+function toggleMic() {
+  micOn = !micOn;
+  const btn = document.getElementById('btnMic');
+  btn.innerText = micOn ? 'Mic: ON' : 'Mic: off';
+  btn.classList.toggle('active', micOn);
+}
+
+function resetSpawn() {
+  playerPos.set(0, 1.7, 6);
+  yaw = 0;
+  pitch = -0.2;
+  toggleModal('menuModal');
+}
+
+function sendChat() {
+  const inp = document.getElementById('chatInput');
+  if (!inp.value.trim()) return;
+  const log = document.getElementById('chatLog');
+  log.innerHTML += `<div><b>Yousid123:</b> ${inp.value}</div>`;
+  inp.value = '';
+  log.scrollTop = log.scrollHeight;
 }
 
 function selectBlock(color, el) {
   currentColor = color;
   document.querySelectorAll('.block-item').forEach(i => i.classList.remove('selected'));
   el.classList.add('selected');
-  toggleBlocks();
+  toggleModal('blocksModal');
 }
 
+// البناء والهدم
 const raycaster = new THREE.Raycaster();
 function placeBlock() {
   raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
@@ -79,13 +115,15 @@ function breakBlock() {
   }
 }
 
+// حركة اللاعب والكاميرا
 const playerPos = new THREE.Vector3(0, 1.7, 6);
 const keys = {};
 let yaw = 0, pitch = -0.2, velY = 0, grounded = true;
 
 window.addEventListener('keydown', e => {
+  if (document.activeElement.tagName === 'INPUT') return;
   keys[e.code] = true;
-  if (e.code === 'KeyE') toggleBlocks();
+  if (e.code === 'KeyE') toggleModal('blocksModal');
   if (e.code === 'F5') { e.preventDefault(); toggleF5(); }
 });
 window.addEventListener('keyup', e => keys[e.code] = false);
