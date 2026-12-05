@@ -1,44 +1,138 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="ar">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>ggmaxcraft</title><link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Ggmaxcraft</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #87ceeb; font-family: sans-serif; touch-action: none; }
+    #startScreen {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.9);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: white; z-index: 10000;
+    }
+    button.play-btn {
+      padding: 15px 40px; font-size: 20px; font-weight: bold;
+      background: #4ade80; color: #064e3b; border: none; border-radius: 10px; cursor: pointer;
+    }
+    .ctrl {
+      position: fixed; width: 55px; height: 55px; border-radius: 50%;
+      background: rgba(0,0,0,0.5); color: white; border: 2px solid rgba(255,255,255,0.3);
+      font-size: 20px; z-index: 999; user-select: none;
+    }
+  </style>
 </head>
 <body>
-  <div id="joinScreen" class="overlay">
-    <div class="panel">
-      <div class="logo">GGMAX<span>CRAFT</span></div>
-      <p class="muted">MULTIPLAYER • VOXEL PVP</p>
-      <input id="nameInput" maxlength="18" placeholder="Your player name" value="Player">
-      <button id="joinBtn" class="primary">JOIN SERVER</button>
-      <small>Starter build • Best on a phone or computer</small>
-    </div>
+
+  <div id="startScreen">
+    <h1 style="font-size: 36px; margin-bottom: 10px;">GGMAXCRAFT</h1>
+    <p style="margin-bottom: 25px; color: #94a3b8;">اضغط للبدء على الهاتف أو الكمبيوتر</p>
+    <button class="play-btn" onclick="document.getElementById('startScreen').style.display='none';">ابدأ اللعب الآن</button>
   </div>
 
-  <main id="game" class="hidden">
-    <div id="hud">
-      <div class="brand">GGMAXCRAFT <small>PVP</small></div>
-      <div class="hudRight"><span id="online">0 online</span><button id="voiceBtn">🎙 Voice: Off</button></div>
-    </div>
-    <div id="crosshair">+</div>
-    <div id="weaponBar">
-      <button data-weapon="Sword" class="weapon selected">⚔ Sword</button>
-      <button data-weapon="Mace" class="weapon">🔨 Mace</button>
-      <button data-weapon="Spear" class="weapon">🔱 Spear</button>
-      <button data-weapon="Axe" class="weapon">🪓 Axe</button>
-      <button id="attackBtn" class="attack">ATTACK</button>
-    </div>
-    <div id="leftPanel" class="glass">
-      <h3>PLAYERS <span id="count">0</span></h3><div id="playersList"></div>
-    </div>
-    <div id="chatPanel" class="glass">
-      <div id="chatLog"></div>
-      <form id="chatForm"><input id="chatInput" maxlength="180" placeholder="Type a message…"><button>➤</button></form>
-    </div>
-    <div id="hint">WASD / arrow keys to move • choose a weapon and tap ATTACK</div>
-    <div id="mobilePad"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div>
-  </main>
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-  <script src="client.js"></script>
-</body></html>
+  <button class="ctrl" style="bottom: 85px; left: 65px;" id="btnW">⬆️</button>
+  <button class="ctrl" style="bottom: 20px; left: 65px;" id="btnS">⬇️</button>
+  <button class="ctrl" style="bottom: 52px; left: 15px;" id="btnA">⬅️</button>
+  <button class="ctrl" style="bottom: 52px; left: 115px;" id="btnD">➡️</button>
+  <button class="ctrl" style="bottom: 52px; right: 25px; width: 65px; height: 65px;" id="btnJump">قفز</button>
+
+  <script src="https://cloudflare.com"></script>
+  <script>
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87ceeb);
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    const light = new THREE.DirectionalLight(0xffffff, 1);
+    light.position.set(10, 20, 10);
+    scene.add(light);
+    scene.add(new THREE.AmbientLight(0x707070));
+
+    // بناء أرضية الساحة
+    const geo = new THREE.BoxGeometry(1, 1, 1);
+    const grass = new THREE.MeshLambertMaterial({ color: 0x4caf50 });
+    const stone = new THREE.MeshLambertMaterial({ color: 0x757575 });
+    const wood = new THREE.MeshLambertMaterial({ color: 0x8d6e63 });
+
+    for (let x = -12; x <= 12; x++) {
+      for (let z = -12; z <= 12; z++) {
+        const isWall = Math.abs(x) === 12 || Math.abs(z) === 12;
+        const b = new THREE.Mesh(geo, isWall ? stone : grass);
+        b.position.set(x, isWall ? 0.5 : -0.5, z);
+        scene.add(b);
+      }
+    }
+    // إضافة مكعبات للقفز فوقها
+    for (let i = 1; i <= 4; i++) {
+      const step = new THREE.Mesh(geo, wood);
+      step.position.set(i * 2, i - 0.5, -3);
+      scene.add(step);
+    }
+
+    camera.position.set(0, 1.7, 6);
+    const keys = {};
+    let yaw = 0, pitch = 0, velY = 0, grounded = true;
+
+    window.addEventListener('keydown', e => keys[e.code] = true);
+    window.addEventListener('keyup', e => keys[e.code] = false);
+
+    // تدوير الكاميرا باللمس أو الماوس
+    let lastX = 0, lastY = 0, dragging = false;
+    renderer.domElement.addEventListener('touchstart', e => {
+      lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+    });
+    renderer.domElement.addEventListener('touchmove', e => {
+      yaw -= (e.touches[0].clientX - lastX) * 0.006;
+      pitch = Math.max(-1.5, Math.min(1.5, pitch - (e.touches[0].clientY - lastY) * 0.006));
+      lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+    });
+    renderer.domElement.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener('mouseup', () => dragging = false);
+    window.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      yaw -= (e.clientX - lastX) * 0.005;
+      pitch = Math.max(-1.5, Math.min(1.5, pitch - (e.clientY - lastY) * 0.005));
+      lastX = e.clientX; lastY = e.clientY;
+    });
+
+    function bindBtn(id, code) {
+      const el = document.getElementById(id);
+      el.addEventListener('touchstart', e => { e.preventDefault(); keys[code] = true; });
+      el.addEventListener('touchend', e => { e.preventDefault(); keys[code] = false; });
+      el.addEventListener('mousedown', () => keys[code] = true);
+      el.addEventListener('mouseup', () => keys[code] = false);
+    }
+    bindBtn('btnW', 'KeyW'); bindBtn('btnS', 'KeyS');
+    bindBtn('btnA', 'KeyA'); bindBtn('btnD', 'KeyD');
+    bindBtn('btnJump', 'Space');
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const spd = 0.12;
+      if (keys['KeyW']) { camera.position.x -= Math.sin(yaw) * spd; camera.position.z -= Math.cos(yaw) * spd; }
+      if (keys['KeyS']) { camera.position.x += Math.sin(yaw) * spd; camera.position.z += Math.cos(yaw) * spd; }
+      if (keys['KeyA']) { camera.position.x -= Math.cos(yaw) * spd; camera.position.z += Math.sin(yaw) * spd; }
+      if (keys['KeyD']) { camera.position.x += Math.cos(yaw) * spd; camera.position.z -= Math.sin(yaw) * spd; }
+      if (keys['Space'] && grounded) { velY = 0.22; grounded = false; }
+
+      velY -= 0.012;
+      camera.position.y += velY;
+      if (camera.position.y <= 1.7) { camera.position.y = 1.7; velY = 0; grounded = true; }
+
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = yaw;
+      camera.rotation.x = pitch;
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
