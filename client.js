@@ -1,90 +1,150 @@
-body {
-  margin: 0;
-  overflow: hidden;
-  background: #87ceeb;
-  font-family: monospace, sans-serif;
-  touch-action: none;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const light = new THREE.DirectionalLight(0xffffff, 1);
+light.position.set(10, 20, 10);
+scene.add(light);
+scene.add(new THREE.AmbientLight(0x707070));
+
+// مجسم شخصيتك (يظهر عند ضغط F5)
+const playerMesh = new THREE.Group();
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshLambertMaterial({ color: 0xffcc99 }));
+head.position.y = 1.45;
+const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.3), new THREE.MeshLambertMaterial({ color: 0x00acc1 }));
+body.position.y = 0.85;
+const legs = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.5, 0.25), new THREE.MeshLambertMaterial({ color: 0x3949ab }));
+legs.position.y = 0.25;
+playerMesh.add(head, body, legs);
+playerMesh.visible = false;
+scene.add(playerMesh);
+
+// بناء الساحة
+const geo = new THREE.BoxGeometry(1, 1, 1);
+const blocks = [];
+let currentColor = 0x4caf50;
+
+function addBlock(x, y, z, color) {
+  const b = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color }));
+  b.position.set(x, y, z);
+  scene.add(b);
+  blocks.push(b);
 }
 
-#topBar {
-  position: fixed;
-  top: 10px;
-  right: 10px;
-  display: flex;
-  gap: 6px;
-  z-index: 9998;
+for (let x = -12; x <= 12; x++) {
+  for (let z = -12; z <= 12; z++) {
+    const isWall = Math.abs(x) === 12 || Math.abs(z) === 12;
+    addBlock(x, isWall ? 0.5 : -0.5, z, isWall ? 0x757575 : 0x4caf50);
+  }
 }
 
-.top-btn {
-  background: rgba(20, 20, 20, 0.85);
-  color: #e2e8f0;
-  border: 1px solid #475569;
-  padding: 8px 14px;
-  font-size: 14px;
-  border-radius: 4px;
-  cursor: pointer;
+let thirdPerson = false;
+function toggleF5() {
+  thirdPerson = !thirdPerson;
+  playerMesh.visible = thirdPerson;
+  document.getElementById('btnF5').classList.toggle('active', thirdPerson);
 }
 
-.top-btn.active {
-  background: #3b82f6;
-  color: white;
-  border-color: #60a5fa;
+function toggleBlocks() {
+  const m = document.getElementById('blocksModal');
+  m.style.display = m.style.display === 'block' ? 'none' : 'block';
 }
 
-#blocksModal {
-  display: none;
-  position: fixed;
-  top: 55px;
-  right: 10px;
-  width: 220px;
-  background: rgba(15, 23, 42, 0.95);
-  color: white;
-  border: 1px solid #475569;
-  border-radius: 8px;
-  padding: 12px;
-  z-index: 9999;
+function selectBlock(color, el) {
+  currentColor = color;
+  document.querySelectorAll('.block-item').forEach(i => i.classList.remove('selected'));
+  el.classList.add('selected');
+  toggleBlocks();
 }
 
-.block-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  margin-top: 8px;
+const raycaster = new THREE.Raycaster();
+function placeBlock() {
+  raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+  const hits = raycaster.intersectObjects(blocks);
+  if (hits.length > 0 && hits[0].distance < 7) {
+    const pos = hits[0].object.position.clone().add(hits[0].face.normal);
+    addBlock(pos.x, pos.y, pos.z, currentColor);
+  }
 }
 
-.block-item {
-  padding: 10px;
-  border: 2px solid #475569;
-  border-radius: 6px;
-  text-align: center;
-  cursor: pointer;
+function breakBlock() {
+  raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+  const hits = raycaster.intersectObjects(blocks);
+  if (hits.length > 0 && hits[0].distance < 7 && hits[0].object.position.y >= 0) {
+    scene.remove(hits[0].object);
+    blocks.splice(blocks.indexOf(hits[0].object), 1);
+  }
 }
 
-.block-item.selected {
-  border-color: #4ade80;
-}
+const playerPos = new THREE.Vector3(0, 1.7, 6);
+const keys = {};
+let yaw = 0, pitch = -0.2, velY = 0, grounded = true;
 
-.ctrl {
-  position: fixed;
-  width: 55px;
-  height: 55px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.5);
-  color: white;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  font-size: 18px;
-  z-index: 999;
-  user-select: none;
-}
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyE') toggleBlocks();
+  if (e.code === 'F5') { e.preventDefault(); toggleF5(); }
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
 
-#crosshair {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: white;
-  font-size: 24px;
-  pointer-events: none;
-  z-index: 900;
-  text-shadow: 1px 1px 2px black;
+let lastX = 0, lastY = 0, dragging = false;
+renderer.domElement.addEventListener('touchstart', e => { lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; });
+renderer.domElement.addEventListener('touchmove', e => {
+  yaw -= (e.touches[0].clientX - lastX) * 0.006;
+  pitch = Math.max(-1.5, Math.min(1.5, pitch - (e.touches[0].clientY - lastY) * 0.006));
+  lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+});
+renderer.domElement.addEventListener('mousedown', e => {
+  if (e.button === 0) breakBlock();
+  if (e.button === 2) placeBlock();
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+});
+window.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('mouseup', () => dragging = false);
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  yaw -= (e.clientX - lastX) * 0.005;
+  pitch = Math.max(-1.5, Math.min(1.5, pitch - (e.clientY - lastY) * 0.005));
+  lastX = e.clientX; lastY = e.clientY;
+});
+
+function bindBtn(id, code) {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', e => { e.preventDefault(); keys[code] = true; });
+  el.addEventListener('touchend', e => { e.preventDefault(); keys[code] = false; });
+  el.addEventListener('mousedown', () => keys[code] = true);
+  el.addEventListener('mouseup', () => keys[code] = false);
 }
+bindBtn('btnW', 'KeyW'); bindBtn('btnS', 'KeyS'); bindBtn('btnA', 'KeyA'); bindBtn('btnD', 'KeyD'); bindBtn('btnJump', 'Space');
+
+function animate() {
+  requestAnimationFrame(animate);
+  const spd = 0.12;
+  if (keys['KeyW']) { playerPos.x -= Math.sin(yaw) * spd; playerPos.z -= Math.cos(yaw) * spd; }
+  if (keys['KeyS']) { playerPos.x += Math.sin(yaw) * spd; playerPos.z += Math.cos(yaw) * spd; }
+  if (keys['KeyA']) { playerPos.x -= Math.cos(yaw) * spd; playerPos.z += Math.sin(yaw) * spd; }
+  if (keys['KeyD']) { playerPos.x += Math.cos(yaw) * spd; playerPos.z -= Math.sin(yaw) * spd; }
+  if (keys['Space'] && grounded) { velY = 0.22; grounded = false; }
+
+  velY -= 0.012;
+  playerPos.y += velY;
+  if (playerPos.y <= 1.7) { playerPos.y = 1.7; velY = 0; grounded = true; }
+
+  playerMesh.position.set(playerPos.x, playerPos.y - 1.7, playerPos.z);
+  playerMesh.rotation.y = yaw;
+
+  if (thirdPerson) {
+    camera.position.set(playerPos.x + Math.sin(yaw) * 4, playerPos.y + 1.2, playerPos.z + Math.cos(yaw) * 4);
+  } else {
+    camera.position.copy(playerPos);
+  }
+
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
+  renderer.render(scene, camera);
+}
+animate();
