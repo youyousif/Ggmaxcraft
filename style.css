@@ -1,1 +1,90 @@
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b25;color:#fff;font-family:system-ui,Arial}#game{position:fixed;inset:0}.hidden{display:none!important}canvas{display:block;width:100%;height:100%}.overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(#10233399,#09121ddd),radial-gradient(circle at 50% 40%,#4e9364,#172b3c)}.panel{width:min(90%,360px);padding:28px 22px;text-align:center;background:#101b25eF;border:2px solid #92a9b7;border-radius:8px;box-shadow:0 14px 50px #0009}.logo{font-size:32px;font-weight:1000;letter-spacing:-1px;text-shadow:3px 3px #000}.logo span{color:#72db91}.muted,small{color:#a9bdc8}.panel input{width:100%;margin:18px 0 10px;padding:13px;border:1px solid #657e8c;border-radius:4px;background:#0a121a;color:white;font-size:16px}.panel button{width:100%;padding:13px;background:#72db91;border:0;border-bottom:4px solid #34784b;font-weight:900;cursor:pointer}.panel small{display:block;margin-top:16px}#hud{position:absolute;z-index:2;top:0;left:0;right:0;padding:12px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(#06101dcc,transparent)}.brand{font-weight:1000;text-shadow:2px 2px #000}.brand small{color:#7ee39c}.hudRight{display:flex;gap:8px;align-items:center}#online,#voiceBtn{background:#101b25dd;border:1px solid #647d8b;border-radius:4px;padding:7px 10px;font-size:12px}button{color:inherit;cursor:pointer}#voiceBtn{font-weight:700}#crosshair{position:absolute;left:50%;top:48%;font-size:28px;text-shadow:1px 1px #000;pointer-events:none}#weaponBar{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:5px;flex-wrap:wrap;justify-content:center;width:min(96%,520px)}.weapon,.attack{padding:10px 12px;border:1px solid #a7bac4;background:#182936eF;border-radius:4px;font-weight:800}.weapon.selected{background:#d6a94e;color:#1b1b1b;border-color:#ffe2a0}.attack{background:#a83d3d;border-color:#ffb1a3;min-width:90px} .glass{position:absolute;background:#101b25d9;border:1px solid #78909c;border-radius:5px;backdrop-filter:blur(5px)}#leftPanel{top:68px;left:12px;width:155px;padding:10px;max-height:38vh;overflow:auto}h3{font-size:12px;margin:0 0 8px;letter-spacing:1px}h3 span{float:right;color:#83e5a1} .player{font-size:12px;padding:5px 2px;border-top:1px solid #ffffff22;display:flex;justify-content:space-between}.player b{font-weight:600}.hp{color:#85e39a}#chatPanel{left:12px;bottom:76px;width:min(280px,65vw);padding:8px}#chatLog{height:115px;overflow:auto;font-size:11px;display:flex;flex-direction:column;gap:4px}.msg strong{color:#8edfa7}.msg.system{color:#e9c67b}#chatForm{display:flex;margin-top:7px;gap:4px}#chatInput{min-width:0;flex:1;padding:8px;background:#08121a;color:white;border:1px solid #607985;border-radius:3px}#chatForm button{background:#72db91;color:#102017;border:0;padding:0 12px}#hint{position:absolute;top:58px;left:50%;transform:translateX(-50%);font-size:11px;color:#fff;background:#07111b99;padding:5px 8px;border-radius:4px;white-space:nowrap}#mobilePad{position:absolute;left:12px;bottom:18px;display:none;flex-direction:column;align-items:center;gap:3px}#mobilePad button{width:42px;height:38px;background:#182936bb;border:1px solid #9bb0bb;border-radius:5px;font-size:18px}@media(max-width:650px){#mobilePad{display:flex}#chatPanel{bottom:132px;width:210px}#chatLog{height:75px}#leftPanel{width:125px;max-height:28vh}.weapon,.attack{padding:8px;font-size:11px}#hint{display:none}.brand{font-size:13px}}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #87ceeb;
+  font-family: monospace, sans-serif;
+  touch-action: none;
+}
+
+#topBar {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 6px;
+  z-index: 9998;
+}
+
+.top-btn {
+  background: rgba(20, 20, 20, 0.85);
+  color: #e2e8f0;
+  border: 1px solid #475569;
+  padding: 8px 14px;
+  font-size: 14px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.top-btn.active {
+  background: #3b82f6;
+  color: white;
+  border-color: #60a5fa;
+}
+
+#blocksModal {
+  display: none;
+  position: fixed;
+  top: 55px;
+  right: 10px;
+  width: 220px;
+  background: rgba(15, 23, 42, 0.95);
+  color: white;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  padding: 12px;
+  z-index: 9999;
+}
+
+.block-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.block-item {
+  padding: 10px;
+  border: 2px solid #475569;
+  border-radius: 6px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.block-item.selected {
+  border-color: #4ade80;
+}
+
+.ctrl {
+  position: fixed;
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  font-size: 18px;
+  z-index: 999;
+  user-select: none;
+}
+
+#crosshair {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  font-size: 24px;
+  pointer-events: none;
+  z-index: 900;
+  text-shadow: 1px 1px 2px black;
+}
