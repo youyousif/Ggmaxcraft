@@ -1,148 +1,16 @@
-body {
-  margin: 0;
-  overflow: hidden;
-  background: #87ceeb;
-  font-family: monospace, sans-serif;
-  touch-action: none;
-}
-
-#topBar {
-  position: fixed;
-  top: 8px;
-  right: 8px;
-  display: flex;
-  gap: 5px;
-  z-index: 9998;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.top-btn {
-  background: rgba(15, 23, 42, 0.88);
-  color: #f8fafc;
-  border: 1px solid #475569;
-  padding: 6px 10px;
-  font-size: 13px;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.top-btn.active {
-  background: #2563eb;
-  border-color: #60a5fa;
-}
-
-.modal {
-  display: none;
-  position: fixed;
-  top: 50px;
-  right: 10px;
-  width: 300px;
-  max-height: 75vh;
-  overflow-y: auto;
-  background: rgba(15, 23, 42, 0.96);
-  color: white;
-  border: 1px solid #475569;
-  border-radius: 8px;
-  padding: 12px;
-  z-index: 9999;
-}
-
-.tabs {
-  display: flex;
-  gap: 5px;
-  margin-bottom: 10px;
-}
-
-.tab-btn {
-  flex: 1;
-  padding: 6px;
-  background: #1e293b;
-  color: white;
-  border: 1px solid #475569;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.tab-btn.active {
-  background: #16a34a;
-  border-color: #4ade80;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-.item-card {
-  padding: 8px 4px;
-  border: 2px solid #475569;
-  border-radius: 6px;
-  text-align: center;
-  cursor: pointer;
-  font-size: 11px;
-  font-weight: bold;
-  text-shadow: 1px 1px 2px black;
-}
-
-.item-card.selected {
-  border-color: #4ade80;
-  transform: scale(1.04);
-}
-
-#chatLog {
-  height: 100px;
-  overflow-y: auto;
-  border-bottom: 1px solid #334155;
-  margin-bottom: 8px;
-  font-size: 12px;
-}
-
-.menu-btn {
-  width: 100%;
-  padding: 8px;
-  margin-top: 8px;
-  border: none;
-  border-radius: 4px;
-  color: white;
-  cursor: pointer;
-  font-weight: bold;
-}
-
-.ctrl {
-  position: fixed;
-  width: 55px;
-  height: 55px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-  color: white;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  font-size: 17px;
-  z-index: 999;
-  user-select: none;
-}
-
-#crosshair {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: white;
-  font-size: 24px;
-  pointer-events: none;
-  z-index: 900;
-  text-shadow: 1px 1px 2px black;
-}
-
-#hudInfo {
-  position: fixed;
-  top: 10px;
-  left: 10px;
-  background: rgba(0, 0, 0, 0.6);
-  color: #4ade80;
-  padding: 6px 10px;
-  border-radius: 6px;
-  font-size: 13px;
-  z-index: 900;
-}
+body { margin: 0; overflow: hidden; background: #87ceeb; font-family: monospace, sans-serif; touch-action: none; }
+#topBar { position: fixed; top: 8px; right: 8px; display: flex; gap: 5px; z-index: 9998; flex-wrap: wrap; justify-content: flex-end; }
+.top-btn { background: rgba(15, 23, 42, 0.88); color: #f8fafc; border: 1px solid #475569; padding: 6px 10px; font-size: 13px; border-radius: 4px; cursor: pointer; }
+.top-btn.active { background: #2563eb; border-color: #60a5fa; }
+.modal { display: none; position: fixed; top: 50px; right: 10px; width: 300px; max-height: 75vh; overflow-y: auto; background: rgba(15, 23, 42, 0.96); color: white; border: 1px solid #475569; border-radius: 8px; padding: 12px; z-index: 9999; }
+.tabs { display: flex; gap: 5px; margin-bottom: 10px; }
+.tab-btn { flex: 1; padding: 6px; background: #1e293b; color: white; border: 1px solid #475569; border-radius: 4px; cursor: pointer; }
+.tab-btn.active { background: #16a34a; border-color: #4ade80; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.item-card { padding: 8px 4px; border: 2px solid #475569; border-radius: 6px; text-align: center; cursor: pointer; font-size: 11px; font-weight: bold; text-shadow: 1px 1px 2px black; }
+.item-card.selected { border-color: #4ade80; transform: scale(1.04); }
+#chatLog { height: 100px; overflow-y: auto; border-bottom: 1px solid #334155; margin-bottom: 8px; font-size: 12px; }
+.menu-btn { width: 100%; padding: 8px; margin-top: 8px; border: none; border-radius: 4px; color: white; cursor: pointer; font-weight: bold; }
+.ctrl { position: fixed; width: 55px; height: 55px; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: white; border: 2px solid rgba(255, 255, 255, 0.3); font-size: 17px; z-index: 999; user-select: none; }
+#crosshair { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 24px; pointer-events: none; z-index: 900; text-shadow: 1px 1px 2px black; }
+#hudInfo { position: fixed; top: 10px; left: 10px; background: rgba(0, 0, 0, 0.6); color: #4ade80; padding: 6px 10px; border-radius: 6px; font-size: 13px; z-index: 900; }
