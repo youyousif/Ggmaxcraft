@@ -5,36 +5,59 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Ggmaxcraft</title>
   <style>
-    body { margin: 0; overflow: hidden; background: #87ceeb; font-family: sans-serif; touch-action: none; }
-    #startScreen {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.9);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      color: white; z-index: 10000;
+    body { margin: 0; overflow: hidden; background: #87ceeb; font-family: monospace, sans-serif; touch-action: none; }
+    #topBar { position: fixed; top: 10px; right: 10px; z-index: 9998; }
+    .top-btn {
+      background: rgba(20, 20, 20, 0.85); color: #e2e8f0; border: 1px solid #475569;
+      padding: 8px 14px; font-size: 14px; border-radius: 4px; cursor: pointer;
     }
-    button.play-btn {
-      padding: 15px 40px; font-size: 20px; font-weight: bold;
-      background: #4ade80; color: #064e3b; border: none; border-radius: 10px; cursor: pointer;
+    #blocksModal {
+      display: none; position: fixed; top: 55px; right: 10px; width: 220px;
+      background: rgba(15, 23, 42, 0.95); color: white; border: 1px solid #475569;
+      border-radius: 8px; padding: 12px; z-index: 9999;
     }
+    .block-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+    .block-item { padding: 10px; border: 2px solid #475569; border-radius: 6px; text-align: center; cursor: pointer; }
+    .block-item.selected { border-color: #4ade80; }
     .ctrl {
       position: fixed; width: 55px; height: 55px; border-radius: 50%;
       background: rgba(0,0,0,0.5); color: white; border: 2px solid rgba(255,255,255,0.3);
-      font-size: 20px; z-index: 999; user-select: none;
+      font-size: 18px; z-index: 999; user-select: none;
+    }
+    #crosshair {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      color: white; font-size: 24px; pointer-events: none; z-index: 900; text-shadow: 1px 1px 2px black;
     }
   </style>
 </head>
 <body>
 
-  <div id="startScreen">
-    <h1 style="font-size: 36px; margin-bottom: 10px;">GGMAXCRAFT</h1>
-    <p style="margin-bottom: 25px; color: #94a3b8;">اضغط للبدء على الهاتف أو الكمبيوتر</p>
-    <button class="play-btn" onclick="document.getElementById('startScreen').style.display='none';">ابدأ اللعب الآن</button>
+  <div id="crosshair">+</div>
+
+  <!-- 1. أول زر: حقيبة المكعبات -->
+  <div id="topBar">
+    <button class="top-btn" onclick="toggleBlocks()">Blocks [E]</button>
   </div>
 
+  <div id="blocksModal">
+    <strong>اختر المكعب:</strong>
+    <div class="block-grid">
+      <div class="block-item selected" onclick="selectBlock(0x4caf50, this)" style="background:#2e7d32;">عشب</div>
+      <div class="block-item" onclick="selectBlock(0x8d6e63, this)" style="background:#5d4037;">خشب</div>
+      <div class="block-item" onclick="selectBlock(0x757575, this)" style="background:#424242;">حجر</div>
+      <div class="block-item" onclick="selectBlock(0x0288d1, this)" style="background:#01579b;">ألماس</div>
+    </div>
+  </div>
+
+  <!-- أزرار التحكم واللمس -->
   <button class="ctrl" style="bottom: 85px; left: 65px;" id="btnW">⬆️</button>
   <button class="ctrl" style="bottom: 20px; left: 65px;" id="btnS">⬇️</button>
   <button class="ctrl" style="bottom: 52px; left: 15px;" id="btnA">⬅️</button>
   <button class="ctrl" style="bottom: 52px; left: 115px;" id="btnD">➡️</button>
-  <button class="ctrl" style="bottom: 52px; right: 25px; width: 65px; height: 65px;" id="btnJump">قفز</button>
+
+  <button class="ctrl" style="bottom: 115px; right: 20px; font-size: 14px; background: rgba(34,197,94,0.8);" onclick="placeBlock()">وضع</button>
+  <button class="ctrl" style="bottom: 115px; right: 85px; font-size: 14px; background: rgba(239,68,68,0.8);" onclick="breakBlock()">كسر</button>
+  <button class="ctrl" style="bottom: 45px; right: 25px; width: 65px; height: 65px;" id="btnJump">قفز</button>
 
   <script src="https://cloudflare.com"></script>
   <script>
@@ -50,45 +73,74 @@
     scene.add(light);
     scene.add(new THREE.AmbientLight(0x707070));
 
-    // بناء أرضية الساحة
     const geo = new THREE.BoxGeometry(1, 1, 1);
-    const grass = new THREE.MeshLambertMaterial({ color: 0x4caf50 });
-    const stone = new THREE.MeshLambertMaterial({ color: 0x757575 });
-    const wood = new THREE.MeshLambertMaterial({ color: 0x8d6e63 });
+    const blocks = [];
+    let currentColor = 0x4caf50;
+
+    function addBlock(x, y, z, color) {
+      const b = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color }));
+      b.position.set(x, y, z);
+      scene.add(b);
+      blocks.push(b);
+    }
 
     for (let x = -12; x <= 12; x++) {
       for (let z = -12; z <= 12; z++) {
         const isWall = Math.abs(x) === 12 || Math.abs(z) === 12;
-        const b = new THREE.Mesh(geo, isWall ? stone : grass);
-        b.position.set(x, isWall ? 0.5 : -0.5, z);
-        scene.add(b);
+        addBlock(x, isWall ? 0.5 : -0.5, z, isWall ? 0x757575 : 0x4caf50);
       }
     }
-    // إضافة مكعبات للقفز فوقها
-    for (let i = 1; i <= 4; i++) {
-      const step = new THREE.Mesh(geo, wood);
-      step.position.set(i * 2, i - 0.5, -3);
-      scene.add(step);
+
+    function toggleBlocks() {
+      const m = document.getElementById('blocksModal');
+      m.style.display = m.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function selectBlock(color, el) {
+      currentColor = color;
+      document.querySelectorAll('.block-item').forEach(i => i.classList.remove('selected'));
+      el.classList.add('selected');
+      toggleBlocks();
+    }
+
+    const raycaster = new THREE.Raycaster();
+    function placeBlock() {
+      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+      const hits = raycaster.intersectObjects(blocks);
+      if (hits.length > 0 && hits[0].distance < 7) {
+        const pos = hits[0].object.position.clone().add(hits[0].face.normal);
+        addBlock(pos.x, pos.y, pos.z, currentColor);
+      }
+    }
+    function breakBlock() {
+      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+      const hits = raycaster.intersectObjects(blocks);
+      if (hits.length > 0 && hits[0].distance < 7 && hits[0].object.position.y >= 0) {
+        scene.remove(hits[0].object);
+        blocks.splice(blocks.indexOf(hits[0].object), 1);
+      }
     }
 
     camera.position.set(0, 1.7, 6);
     const keys = {};
-    let yaw = 0, pitch = 0, velY = 0, grounded = true;
+    let yaw = 0, pitch = -0.2, velY = 0, grounded = true;
 
-    window.addEventListener('keydown', e => keys[e.code] = true);
+    window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE') toggleBlocks(); });
     window.addEventListener('keyup', e => keys[e.code] = false);
 
-    // تدوير الكاميرا باللمس أو الماوس
     let lastX = 0, lastY = 0, dragging = false;
-    renderer.domElement.addEventListener('touchstart', e => {
-      lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
-    });
+    renderer.domElement.addEventListener('touchstart', e => { lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; });
     renderer.domElement.addEventListener('touchmove', e => {
       yaw -= (e.touches[0].clientX - lastX) * 0.006;
       pitch = Math.max(-1.5, Math.min(1.5, pitch - (e.touches[0].clientY - lastY) * 0.006));
       lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
     });
-    renderer.domElement.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    renderer.domElement.addEventListener('mousedown', e => {
+      if (e.button === 0) breakBlock();
+      if (e.button === 2) placeBlock();
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+    });
+    window.addEventListener('contextmenu', e => e.preventDefault());
     window.addEventListener('mouseup', () => dragging = false);
     window.addEventListener('mousemove', e => {
       if (!dragging) return;
@@ -104,15 +156,7 @@
       el.addEventListener('mousedown', () => keys[code] = true);
       el.addEventListener('mouseup', () => keys[code] = false);
     }
-    bindBtn('btnW', 'KeyW'); bindBtn('btnS', 'KeyS');
-    bindBtn('btnA', 'KeyA'); bindBtn('btnD', 'KeyD');
-    bindBtn('btnJump', 'Space');
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+    bindBtn('btnW', 'KeyW'); bindBtn('btnS', 'KeyS'); bindBtn('btnA', 'KeyA'); bindBtn('btnD', 'KeyD'); bindBtn('btnJump', 'Space');
 
     function animate() {
       requestAnimationFrame(animate);
