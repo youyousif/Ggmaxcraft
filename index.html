@@ -1,67 +1,185 @@
 <!DOCTYPE html>
 <html lang="ar">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Ggmaxcraft</title>
-  <link rel="stylesheet" href="style.css?v=3">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>Ggmaxcraft</title>
+<style>
+body{margin:0;overflow:hidden;background:#87ceeb;font-family:sans-serif;touch-action:none;user-select:none}
+#top{position:fixed;top:8px;right:8px;display:flex;gap:4px;z-index:99;flex-wrap:wrap;justify-content:flex-end}
+.tbtn{background:rgba(15,23,42,.88);color:#fff;border:1px solid #475569;padding:6px 9px;font-size:12px;border-radius:4px}
+.tbtn.on{background:#2563eb}
+#hud{position:fixed;top:8px;left:8px;background:rgba(0,0,0,.6);color:#4ade80;padding:5px 8px;border-radius:5px;font-size:12px;z-index:99}
+.mod{display:none;position:fixed;top:48px;right:8px;width:280px;max-height:70vh;overflow-y:auto;background:rgba(15,23,42,.96);color:#fff;border:1px solid #475569;border-radius:8px;padding:10px;z-index:100}
+.tabs{display:flex;gap:5px;margin-bottom:8px}
+.tab{flex:1;padding:6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px}
+.tab.on{background:#16a34a}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.card{padding:8px 3px;border:2px solid #475569;border-radius:5px;text-align:center;font-size:11px;font-weight:bold;text-shadow:1px 1px 2px #000}
+.card.sel{border-color:#4ade80;transform:scale(1.04)}
+.ctrl{position:fixed;width:54px;height:54px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:2px solid rgba(255,255,255,.3);font-size:16px;z-index:99}
+#aim{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;font-size:22px;pointer-events:none;z-index:90;text-shadow:1px 1px 2px #000}
+</style>
 </head>
 <body>
+<div id="aim">+</div>
+<div id="hud">اليد اليسرى: سيف ألماس</div>
+<div id="top">
+  <button class="tbtn" onclick="openM('pMod')">Players</button>
+  <button class="tbtn" id="bF5" onclick="togF5()">F5</button>
+  <button class="tbtn" onclick="togFS()">Fullscreen</button>
+  <button class="tbtn" onclick="openM('cMod')">Chat</button>
+  <button class="tbtn" id="bMic" onclick="togMic()">Mic: off</button>
+  <button class="tbtn" onclick="openM('iMod')">Inventory [E]</button>
+  <button class="tbtn" onclick="openM('mMod')">Menu</button>
+</div>
+<div id="pMod" class="mod"><b>اللاعبون:</b><br>• Yousid123 (أنت)</div>
+<div id="cMod" class="mod"><div id="clog" style="height:80px;overflow-y:auto;font-size:12px;margin-bottom:5px">[النظام]: أهلاً بك!</div><input id="cinp" placeholder="اكتب..." style="width:70%"><button onclick="sendC()">إرسال</button></div>
+<div id="mMod" class="mod"><button style="width:100%;padding:8px;margin-bottom:5px;background:#3b82f6;color:#fff;border:0" onclick="pos.set(0,4,0);openM('mMod')">نقطة البداية</button><button style="width:100%;padding:8px;background:#ef4444;color:#fff;border:0" onclick="location.reload()">عالم جديد</button></div>
+<div id="iMod" class="mod">
+  <div class="tabs"><button id="tW" class="tab on" onclick="swTab('w')">الأسلحة</button><button id="tB" class="tab" onclick="swTab('b')">البلوكات</button></div>
+  <div id="wGrid" class="grid"></div><div id="bGrid" class="grid" style="display:none"></div>
+</div>
+<button class="ctrl" style="bottom:85px;left:60px" id="bW">⬆️</button>
+<button class="ctrl" style="bottom:20px;left:60px" id="bS">⬇️</button>
+<button class="ctrl" style="bottom:52px;left:10px" id="bA">⬅️</button>
+<button class="ctrl" style="bottom:52px;left:110px" id="bD">➡️</button>
+<button class="ctrl" style="bottom:115px;right:15px;font-size:13px;background:rgba(34,197,94,.8)" onclick="actPlace()">بناء</button>
+<button class="ctrl" style="bottom:115px;right:80px;font-size:13px;background:rgba(239,68,68,.8)" onclick="actHit()">ضرب</button>
+<button class="ctrl" style="bottom:45px;right:20px;width:64px;height:64px" id="bJ">قفز</button>
 
-  <div id="crosshair">+</div>
-  <div id="hudInfo">اليد اليسرى: سيف ألماس</div>
+<script src="https://cloudflare.com"></script>
+<script>
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,20,70);
+const cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,1000);
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);document.body.appendChild(ren.domElement);
+const l=new THREE.DirectionalLight(0xffffff,1);l.position.set(20,40,20);scene.add(l,new THREE.AmbientLight(0x757575));
 
-  <div id="topBar">
-    <button class="top-btn" onclick="toggleModal('playersModal')">Players</button>
-    <button class="top-btn" id="btnF5" onclick="toggleF5()">F5</button>
-    <button class="top-btn" onclick="toggleFullscreen()">Fullscreen</button>
-    <button class="top-btn" onclick="toggleModal('chatModal')">Chat</button>
-    <button class="top-btn" id="btnMic" onclick="toggleMic()">Mic: off</button>
-    <button class="top-btn" onclick="toggleModal('blocksModal')">Inventory [E]</button>
-    <button class="top-btn" onclick="toggleModal('menuModal')">Menu</button>
-  </div>
+// اليد اليسرى
+const handG=new THREE.Group();
+const arm=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,.65),new THREE.MeshLambertMaterial({color:0xffcc99}));arm.position.set(-.42,-.32,-.55);arm.rotation.set(.2,.15,0);
+const tool=new THREE.Mesh(new THREE.BoxGeometry(.1,.6,.08),new THREE.MeshLambertMaterial({color:0x00e5ff}));tool.position.set(-.42,-.15,-.82);tool.rotation.set(-.4,0,0);
+handG.add(arm,tool);cam.add(handG);scene.add(cam);let swT=0;
 
-  <div id="playersModal" class="modal">
-    <strong>اللاعبون (1):</strong>
-    <ul style="padding-right: 18px; margin: 8px 0;"><li>Yousid123 (أنت)</li></ul>
-  </div>
+// مجسم F5
+const pMesh=new THREE.Group();
+const pH=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,.5),new THREE.MeshLambertMaterial({color:0xffcc99}));pH.position.y=1.45;
+const pB=new THREE.Mesh(new THREE.BoxGeometry(.5,.7,.3),new THREE.MeshLambertMaterial({color:0x00acc1}));pB.position.y=.85;
+const pL=new THREE.Mesh(new THREE.BoxGeometry(.45,.5,.25),new THREE.MeshLambertMaterial({color:0x3949ab}));pL.position.y=.25;
+pMesh.add(pH,pB,pL);pMesh.visible=false;scene.add(pMesh);
 
-  <div id="chatModal" class="modal">
-    <div id="chatLog"><div>[النظام]: مرحباً بك في العالم المفتوح!</div></div>
-    <div style="display: flex; gap: 4px;">
-      <input id="chatInput" type="text" placeholder="اكتب رسالة..." style="flex:1; padding: 5px; border-radius: 4px; border: none;">
-      <button onclick="sendChat()" style="padding: 5px 10px; background: #4ade80; border: none; border-radius: 4px;">إرسال</button>
-    </div>
-  </div>
+// العالم المفتوح
+const geo=new THREE.BoxGeometry(1,1,1),blocks=[],bMap=new Map();
+function addB(x,y,z,c,op=1){
+  const k=`${x},${y},${z}`;if(bMap.has(k))return;
+  const b=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:c,transparent:op<1,opacity:op}));
+  b.position.set(x,y,z);scene.add(b);blocks.push(b);bMap.set(k,b);
+}
+for(let x=-20;x<=20;x++)for(let z=-20;z<=20;z++){
+  const h=Math.floor(Math.sin(x*.18)*1.5+Math.cos(z*.18)*1.5);
+  addB(x,h-1,z,0x795548);
+  if(h<-1){addB(x,h,z,0xfff59d);addB(x,-1,z,0x29b6f6,.7)}
+  else{
+    addB(x,h,z,0x4caf50);
+    if(Math.abs(x)>3&&Math.abs(z)>3&&Math.random()<.025){
+      for(let ty=1;ty<=3;ty++)addB(x,h+ty,z,0x4e342e);
+      for(let lx=-1;lx<=1;lx++)for(let lz=-1;lz<=1;lz++)addB(x+lx,h+4,z+lz,0x2e7d32,.9);
+    }
+  }
+}
 
-  <!-- الإنفنتوري الشامل: جميع الأسلحة + جميع البلوكات -->
-  <div id="blocksModal" class="modal">
-    <div class="tabs">
-      <button id="tabW" class="tab-btn active" onclick="switchTab('weapons')">الأسلحة (9)</button>
-      <button id="tabB" class="tab-btn" onclick="switchTab('blocks')">البلوكات (24)</button>
-    </div>
-    <div id="weaponsGrid" class="grid"></div>
-    <div id="blocksGrid" class="grid" style="display: none;"></div>
-  </div>
+// الأسلحة والبلوكات
+const BLKS=[
+  {n:'تراب',c:0x795548,o:1},{n:'خشب',c:0xa1887f,o:1},{n:'جذع',c:0x4e342e,o:1},{n:'أوراق',c:0x2e7d32,o:.9},
+  {n:'رمل',c:0xfff59d,o:1},{n:'حجر',c:0x757575,o:1},{n:'طوب',c:0xb71c1c,o:1},{n:'بيدروك',c:0x1a1a1a,o:1},
+  {n:'زجاج',c:0xe0f7fa,o:.45},{n:'ماء',c:0x29b6f6,o:.65},{n:'لافا',c:0xff5722,o:.9},{n:'ثلج',c:0xffffff,o:1},
+  {n:'ذهب',c:0xffd54f,o:1},{n:'حديد',c:0xd7ccc8,o:1},{n:'زمرد',c:0x00e676,o:1},{n:'ريدستون',c:0xd50000,o:1},
+  {n:'أوبسيديان',c:0x311b92,o:1},{n:'TNT',c:0xe53935,o:1}
+];
+const WPNS=[
+  {n:'سيف ألماس',c:0x00e5ff,d:8,w:1},{n:'سيف نذرايت',c:0x3e2723,d:10,w:1},{n:'سيف ذهب',c:0xffd54f,d:5,w:1},
+  {n:'فأس قتال',c:0x00acc1,d:9,w:1},{n:'مطرقة Mace',c:0x546e7a,d:12,w:1},{n:'رمح',c:0x8d6e63,d:7,w:1},
+  {n:'ترايدنت',c:0x26a69a,d:9,w:1},{n:'بيكاكس',c:0x00bcd4,d:5,w:1}
+];
+let sel=WPNS[0];
+const wg=document.getElementById('wGrid'),bg=document.getElementById('bGrid');
+WPNS.forEach((it,i)=>{
+  const d=document.createElement('div');d.className='card'+(i==0?' sel':'');d.style.background='#'+it.c.toString(16).padStart(6,'0');
+  d.innerText=it.n;d.onclick=()=>eq(it,d);wg.appendChild(d);
+});
+BLKS.forEach(it=>{
+  const d=document.createElement('div');d.className='card';d.style.background='#'+it.c.toString(16).padStart(6,'0');
+  d.innerText=it.n;d.onclick=()=>eq(it,d);bg.appendChild(d);
+});
+function eq(it,el){
+  sel=it;document.querySelectorAll('.card').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');
+  document.getElementById('hud').innerText='اليد اليسرى: '+it.n;tool.material.color.setHex(it.c);
+  tool.geometry=it.w?new THREE.BoxGeometry(.1,.6,.08):new THREE.BoxGeometry(.24,.24,.24);
+  tool.position.set(-.42,it.w?-.15:-.25,it.w?-.82:-.85);openM('iMod');
+}
+function swTab(t){
+  wg.style.display=t=='w'?'grid':'none';bg.style.display=t=='b'?'grid':'none';
+  document.getElementById('tW').classList.toggle('on',t=='w');document.getElementById('tB').classList.toggle('on',t=='b');
+}
 
-  <div id="menuModal" class="modal">
-    <strong>القائمة (Menu)</strong>
-    <button class="menu-btn" style="background: #3b82f6;" onclick="resetSpawn()">العودة لنقطة البداية</button>
-    <button class="menu-btn" style="background: #10b981;" onclick="spawnAllMobs(); toggleModal('menuModal');">إضافة موبات جديدة</button>
-    <button class="menu-btn" style="background: #ef4444;" onclick="location.reload()">إعادة توليد العالم</button>
-  </div>
+// الموبات
+const mobs=[],mT=[{b:0x2e7d32,h:0x4caf50,hp:20,s:1.8},{b:0xe0e0e0,h:0xf5f5f5,hp:18,s:1.8},{b:0x00c853,h:0x00e676,hp:20,s:1.6},{b:0x111111,h:0xaa00ff,hp:30,s:2.5},{b:0xf48fb1,h:0xf8bbd0,hp:10,s:.9},{b:0xffffff,h:0xd7ccc8,hp:10,s:1}];
+mT.forEach(t=>{for(let c=0;c<2;c++){
+  const g=new THREE.Group();
+  const bm=new THREE.Mesh(new THREE.BoxGeometry(.6,t.s*.65,.4),new THREE.MeshLambertMaterial({color:t.b}));bm.position.y=t.s*.35;
+  const hm=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,.5),new THREE.MeshLambertMaterial({color:t.h}));hm.position.y=t.s*.85;
+  g.add(bm,hm);g.position.set((Math.random()-.5)*25,3,(Math.random()-.5)*25);scene.add(g);
+  mobs.push({g,bm,hm,hp:t.hp,d:Math.random()*6.28,tm:0});
+}});
 
-  <!-- أزرار التحكم -->
-  <button class="ctrl" style="bottom: 85px; left: 65px;" id="btnW">⬆️</button>
-  <button class="ctrl" style="bottom: 20px; left: 65px;" id="btnS">⬇️</button>
-  <button class="ctrl" style="bottom: 52px; left: 15px;" id="btnA">⬅️</button>
-  <button class="ctrl" style="bottom: 52px; left: 115px;" id="btnD">➡️</button>
+// الضرب والبناء
+const ray=new THREE.Raycaster();
+function actHit(){
+  swT=1;ray.setFromCamera(new THREE.Vector2(0,0),cam);
+  const mh=ray.intersectObjects(mobs.flatMap(m=>[m.bm,m.hm]));
+  if(mh.length>0&&mh[0].distance<5.5){
+    const m=mobs.find(x=>x.bm==mh[0].object||x.hm==mh[0].object);
+    if(m){m.hp-=sel.w?sel.d:2;m.bm.material.emissive.setHex(0xff0000);setTimeout(()=>{if(m.bm)m.bm.material.emissive.setHex(0)},150);if(m.hp<=0){scene.remove(m.g);mobs.splice(mobs.indexOf(m),1)}return}
+  }
+  const bh=ray.intersectObjects(blocks);
+  if(bh.length>0&&bh[0].distance<6.5){const b=bh[0].object;scene.remove(b);blocks.splice(blocks.indexOf(b),1);bMap.delete(`${b.position.x},${b.position.y},${b.position.z}`)}
+}
+function actPlace(){
+  swT=1;if(sel.w)return;ray.setFromCamera(new THREE.Vector2(0,0),cam);
+  const bh=ray.intersectObjects(blocks);
+  if(bh.length>0&&bh[0].distance<6.5){const p=bh[0].object.position.clone().add(bh[0].face.normal);addB(p.x,p.y,p.z,sel.c,sel.o)}
+}
 
-  <button class="ctrl" style="bottom: 115px; right: 20px; font-size: 14px; background: rgba(34,197,94,0.8);" onclick="placeBlock()">بناء</button>
-  <button class="ctrl" style="bottom: 115px; right: 85px; font-size: 14px; background: rgba(239,68,68,0.8);" onclick="attackOrBreak()">ضرب</button>
-  <button class="ctrl" style="bottom: 45px; right: 25px; width: 65px; height: 65px;" id="btnJump">قفز</button>
-
-  <script src="https://cloudflare.com"></script>
-  <script src="client.js?v=3"></script>
-</body>
-</html>
+// الأزرار
+function openM(id){const e=document.getElementById(id),o=e.style.display=='block';document.querySelectorAll('.mod').forEach(m=>m.style.display='none');e.style.display=o?'none':'block'}
+let f5=false;function togF5(){f5=!f5;pMesh.visible=f5;handG.visible=!f5;document.getElementById('bF5').classList.toggle('on',f5)}
+function togFS(){if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen()}
+let mic=false;function togMic(){mic=!mic;const b=document.getElementById('bMic');b.innerText=mic?'Mic: ON':'Mic: off';b.classList.toggle('on',mic)}
+function sendC(){const i=document.getElementById('cinp');if(!i.value.trim())return;document.getElementById('clog').innerHTML+=<div><b>Yousid123:</b> ${i.value}</div>;i.value=''}
+// الحركة
+const pos=new THREE.Vector3(0,4,0),keys={};let yaw=0,pitch=-.25,vy=0,grd=false,lx=0,ly=0,drg=false;
+window.addEventListener('keydown',e=>{if(document.activeElement.tagName=='INPUT')return;keys[e.code]=true;if(e.code=='KeyE')openM('iMod');if(e.code=='F5'){e.preventDefault();togF5()}});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+ren.domElement.addEventListener('touchstart',e=>{lx=e.touches[0].clientX;ly=e.touches[0].clientY});
+ren.domElement.addEventListener('touchmove',e=>{yaw-=(e.touches[0].clientX-lx).006;pitch=Math.max(-1.5,Math.min(1.5,pitch-(e.touches[0].clientY-ly).006));lx=e.touches[0].clientX;ly=e.touches[0].clientY});
+ren.domElement.addEventListener('mousedown',e=>{if(e.button==0)actHit();if(e.button==2)actPlace();drg=true;lx=e.clientX;ly=e.clientY});
+window.addEventListener('contextmenu',e=>e.preventDefault());window.addEventListener('mouseup',()=>drg=false);
+window.addEventListener('mousemove',e=>{if(!drg)return;yaw-=(e.clientX-lx).005;pitch=Math.max(-1.5,Math.min(1.5,pitch-(e.clientY-ly).005));lx=e.clientX;ly=e.clientY});
+function bnd(id,c){const e=document.getElementById(id);e.addEventListener('touchstart',v=>{v.preventDefault();keys[c]=true});e.addEventListener('touchend',v=>{v.preventDefault();keys[c]=false});e.addEventListener('mousedown',()=>keys[c]=true);e.addEventListener('mouseup',()=>keys[c]=false)}
+bnd('bW','KeyW');bnd('bS','KeyS');bnd('bA','KeyA');bnd('bD','KeyD');bnd('bJ','Space');
+function getH(x,z){const gx=Math.round(x),gz=Math.round(z);for(let y=10;y>=-5;y--)if(bMap.has(${gx},${y},${gz}))return y+.5;return-2}
+function loop(){
+requestAnimationFrame(loop);const s=.13;
+if(keys['KeyW']){pos.x-=Math.sin(yaw)*s;pos.z-=Math.cos(yaw)*s}
+if(keys['KeyS']){pos.x+=Math.sin(yaw)*s;pos.z+=Math.cos(yaw)*s}
+if(keys['KeyA']){pos.x-=Math.cos(yaw)*s;pos.z+=Math.sin(yaw)*s}
+if(keys['KeyD']){pos.x+=Math.cos(yaw)s;pos.z-=Math.sin(yaw)s}
+if(keys['Space']&&grd){vy=.24;grd=false}
+const gy=getH(pos.x,pos.z)+1.7;vy-=.013;pos.y+=vy;if(pos.y<=gy){pos.y=gy;vy=0;grd=true}
+if(swT>0){swT-=.12;handG.rotation.x=Math.sin(swTMath.PI).8}else handG.rotation.x=0;
+mobs.forEach(m=>{m.tm--;if(m.tm<=0){m.d=Math.random()6.28;m.tm=60+Math.random()90}m.g.position.x+=Math.sin(m.d).03;m.g.position.z+=Math.cos(m.d).03;m.g.rotation.y=m.d;m.g.position.y=getH(m.g.position.x,m.g.position.z)});
+pMesh.position.set(pos.x,pos.y-1.7,pos.z);pMesh.rotation.y=yaw;
+if(f5)cam.position.set(pos.x+Math.sin(yaw)*4,pos.y+1.2,pos.z+Math.cos(yaw)*4);else cam.position.copy(pos);
+cam.rotation.order='YXZ';cam.rotation.y=yaw;cam.rotation.x=pitch;ren.render(scene,cam);
+}
+loop();
