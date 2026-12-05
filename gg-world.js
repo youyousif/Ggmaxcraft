@@ -1,342 +1,218 @@
 
-import * as THREE from
-"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
 
-const root = document.getElementById("gg-game");
+let scene, camera, renderer;
+let blocks = [];
+let started = false;
+let yaw = 0;
+let pitch = 0;
+let player = new THREE.Vector3(0, 2, 5);
+let keys = {};
+let move = { forward: false, back: false, left: false, right: false };
+let selected = 0;
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 25, 90);
+const blockTypes = [
+  { name: "Grass", color: 0x55aa44 },
+  { name: "Dirt", color: 0x79502c },
+  { name: "Stone", color: 0x888888 },
+  { name: "Wood", color: 0x996633 }
+];
 
-const camera = new THREE.PerspectiveCamera(
-  75, innerWidth / innerHeight, 0.1, 150
-);
-
-const renderer = new THREE.WebGLRenderer({
-  antialias: true,
-  powerPreference: "high-performance"
-});
-
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
-root.appendChild(renderer.domElement);
-
-// Lighting
-scene.add(new THREE.HemisphereLight(0xffffff, 0x64734a, 2));
-
-const sun = new THREE.DirectionalLight(0xffffff, 2);
-sun.position.set(20, 30, 10);
-scene.add(sun);
-
-// Block materials
-const materials = {
-  grass: new THREE.MeshLambertMaterial({color: 0x55a630}),
-  dirt: new THREE.MeshLambertMaterial({color: 0x79502f}),
-  stone: new THREE.MeshLambertMaterial({color: 0x888888}),
-  wood: new THREE.MeshLambertMaterial({color: 0x89552e}),
-  sand: new THREE.MeshLambertMaterial({color: 0xd9c27a})
-};
-
-const cube = new THREE.BoxGeometry(1, 1, 1);
-const blocks = [];
-
-function addBlock(x, y, z, type = "grass") {
-  const block = new THREE.Mesh(
-    cube,
-    materials[type] || materials.grass
-  );
-
-  block.position.set(x, y, z);
-  block.userData.type = type;
-
-  scene.add(block);
-  blocks.push(block);
-
-  return block;
-}
-
-// Generate terrain
-for (let x = -16; x <= 16; x++) {
-  for (let z = -16; z <= 16; z++) {
-    addBlock(x, -0.5, z, "grass");
-
-    addBlock(x, -1.5, z, "dirt");
-    addBlock(x, -2.5, z, "stone");
-
-    if ((x + z) % 9 === 0 && Math.abs(x) > 4) {
-      addBlock(x, 0.5, z, "stone");
-    }
-  }
-}
-
-// Trees
-function makeTree(x, z) {
-  for (let y = 0; y < 4; y++) {
-    addBlock(x, y + 0.5, z, "wood");
-  }
-
-  const leaves = new THREE.MeshLambertMaterial({
-    color: 0x247a24
+function addBlock(x, y, z, type = 0) {
+  const geometry = new THREE.BoxGeometry(1, 1, 1);
+  const material = new THREE.MeshLambertMaterial({
+    color: blockTypes[type].color
   });
 
-  for (let dx = -2; dx <= 2; dx++) {
-    for (let dz = -2; dz <= 2; dz++) {
-      for (let dy = 3; dy <= 5; dy++) {
-        if (Math.abs(dx) + Math.abs(dz) < 4) {
-          const leaf = new THREE.Mesh(cube, leaves);
-          leaf.position.set(x + dx, dy + 0.5, z + dz);
-          scene.add(leaf);
-          blocks.push(leaf);
-        }
+  const block = new THREE.Mesh(geometry, material);
+  block.position.set(x, y, z);
+  block.userData.type = type;
+  scene.add(block);
+  blocks.push(block);
+}
+
+function createWorld() {
+  for (let x = -12; x <= 12; x++) {
+    for (let z = -12; z <= 12; z++) {
+      addBlock(x, 0, z, 0);
+      addBlock(x, -1, z, 1);
+      addBlock(x, -2, z, 2);
+    }
+  }
+
+  for (let i = 0; i < 12; i++) {
+    const x = Math.floor(Math.random() * 20 - 10);
+    const z = Math.floor(Math.random() * 20 - 10);
+
+    for (let y = 1; y <= 3; y++) addBlock(x, y, z, 3);
+
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        addBlock(x + dx, 4, z + dz, 0);
       }
     }
   }
 }
 
-makeTree(7, 7);
-makeTree(-7, -7);
-makeTree(10, -8);
-
-// Player
-const player = new THREE.Group();
-scene.add(player);
-
-const body = new THREE.Mesh(
-  new THREE.BoxGeometry(0.65, 1.5, 0.4),
-  new THREE.MeshLambertMaterial({color: 0x2468d8})
-);
-
-body.position.y = 0.75;
-player.add(body);
-
-player.position.set(0, 0, 4);
-
-// Camera
-let yaw = 0;
-let pitch = 0;
-let thirdPerson = false;
-
 function updateCamera() {
-  if (thirdPerson) {
-    body.visible = true;
+  camera.position.copy(player);
+  camera.position.y += 0.5;
 
-    camera.position.set(
-      player.position.x + Math.sin(yaw) * 4,
-      player.position.y + 2.3,
-      player.position.z + Math.cos(yaw) * 4
-    );
-
-    camera.lookAt(
-      player.position.x,
-      player.position.y + 1,
-      player.position.z
-    );
-  } else {
-    body.visible = false;
-
-    camera.position.set(
-      player.position.x,
-      player.position.y + 1.5,
-      player.position.z
-    );
-
-    camera.rotation.order = "YXZ";
-    camera.rotation.set(pitch, yaw, 0);
-  }
+  camera.rotation.order = "YXZ";
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
 }
 
-// Switch camera
-document.getElementById("gg-camera")
-  .addEventListener("click", () => {
-    thirdPerson = !thirdPerson;
-    updateCamera();
+function setupControls() {
+  document.addEventListener("keydown", e => {
+    keys[e.key.toLowerCase()] = true;
   });
 
-// Mobile movement
-const keys = {};
-
-document.querySelectorAll("[data-move]").forEach(button => {
-  const key = button.dataset.move;
-
-  button.addEventListener("pointerdown", e => {
-    e.preventDefault();
-    keys[key] = true;
-    button.setPointerCapture(e.pointerId);
+  document.addEventListener("keyup", e => {
+    keys[e.key.toLowerCase()] = false;
   });
 
-  ["pointerup", "pointercancel", "lostpointercapture"]
-    .forEach(event => {
+  document.querySelectorAll("[data-move]").forEach(button => {
+    const direction = button.dataset.move;
+
+    button.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      move[direction] = true;
+    });
+
+    ["pointerup", "pointercancel", "pointerleave"].forEach(event => {
       button.addEventListener(event, () => {
-        keys[key] = false;
+        move[direction] = false;
       });
     });
-});
-
-// Keyboard movement
-window.addEventListener("keydown", e => {
-  const map = {
-    w: "forward", s: "backward",
-    a: "left", d: "right",
-    " ": "jump"
-  };
-
-  if (map[e.key.toLowerCase()]) {
-    keys[map[e.key.toLowerCase()]] = true;
-  }
-});
-
-window.addEventListener("keyup", e => {
-  const map = {
-    w: "forward", s: "backward",
-    a: "left", d: "right",
-    " ": "jump"
-  };
-
-  if (map[e.key.toLowerCase()]) {
-    keys[map[e.key.toLowerCase()]] = false;
-  }
-});
-
-// Touch camera
-let lastX = 0;
-let lastY = 0;
-let looking = false;
-
-renderer.domElement.addEventListener("pointerdown", e => {
-  looking = true;
-  lastX = e.clientX;
-  lastY = e.clientY;
-});
-
-renderer.domElement.addEventListener("pointermove", e => {
-  if (!looking) return;
-
-  yaw -= (e.clientX - lastX) * 0.004;
-  pitch -= (e.clientY - lastY) * 0.004;
-
-  pitch = Math.max(-1.4, Math.min(1.4, pitch));
-
-  lastX = e.clientX;
-  lastY = e.clientY;
-});
-
-renderer.domElement.addEventListener("pointerup", () => {
-  looking = false;
-});
-
-renderer.domElement.addEventListener("pointercancel", () => {
-  looking = false;
-});
-
-// Raycasting
-const raycaster = new THREE.Raycaster();
-const center = new THREE.Vector2(0, 0);
-
-function targetBlock() {
-  updateCamera();
-  raycaster.setFromCamera(center, camera);
-
-  const hits = raycaster.intersectObjects(blocks);
-
-  if (!hits.length || hits[0].distance > 6) return null;
-
-  return hits[0];
-}
-
-// Break blocks
-document.getElementById("gg-break")
-  .addEventListener("click", () => {
-    const hit = targetBlock();
-    if (!hit) return;
-
-    scene.remove(hit.object);
-
-    const index = blocks.indexOf(hit.object);
-    if (index !== -1) blocks.splice(index, 1);
   });
 
-// Place blocks
-document.getElementById("gg-place")
-  .addEventListener("click", () => {
-    const hit = targetBlock();
-    if (!hit) return;
+  const canvas = renderer.domElement;
 
-    const normal = hit.face.normal.clone()
-      .transformDirection(hit.object.matrixWorld);
-
-    const pos = hit.object.position.clone().add(normal);
-
-    if (blocks.some(b =>
-      b.position.distanceTo(pos) < 0.1
-    )) return;
-
-    if (pos.distanceTo(player.position) < 1.5) return;
-
-    addBlock(
-      Math.round(pos.x),
-      Math.round(pos.y),
-      Math.round(pos.z),
-      "grass"
-    );
+  canvas.addEventListener("pointerdown", e => {
+    if (e.pointerType === "touch") {
+      canvas.setPointerCapture(e.pointerId);
+    }
   });
 
-// Gravity and jumping
-let velocityY = 0;
-let grounded = false;
+  canvas.addEventListener("pointermove", e => {
+    if (e.pointerType === "touch" && e.buttons) {
+      yaw -= e.movementX * 0.004;
+      pitch -= e.movementY * 0.004;
+      pitch = Math.max(-1.4, Math.min(1.4, pitch));
+      updateCamera();
+    }
+  });
 
-function physics() {
-  const speed = 0.09;
+  canvas.addEventListener("click", e => {
+    if (e.pointerType === "mouse") {
+      yaw -= e.movementX * 0.003;
+      updateCamera();
+    }
+  });
 
-  const forward = new THREE.Vector3(
-    -Math.sin(yaw), 0, -Math.cos(yaw)
-  );
+  document.getElementById("gg-break")?.addEventListener("click", breakBlock);
+  document.getElementById("gg-place")?.addEventListener("click", placeBlock);
 
-  const right = new THREE.Vector3(
-    Math.cos(yaw), 0, -Math.sin(yaw)
-  );
-
-  if (keys.forward) player.position.addScaledVector(forward, speed);
-  if (keys.backward) player.position.addScaledVector(forward, -speed);
-  if (keys.right) player.position.addScaledVector(right, speed);
-  if (keys.left) player.position.addScaledVector(right, -speed);
-
-  if (keys.jump && grounded) {
-    velocityY = 0.16;
-    grounded = false;
-  }
-
-  velocityY -= 0.008;
-  player.position.y += velocityY;
-
-  if (player.position.y <= 0) {
-    player.position.y = 0;
-    velocityY = 0;
-    grounded = true;
-  }
+  document.getElementById("gg-camera")?.addEventListener("click", () => {
+    alert("كاميرا الشخص الأول مفعلة حالياً");
+  });
 }
 
-// Start world
-window.startGGWorld = function() {
-  root.style.display = "block";
-  updateCamera();
-};
+function getTargetBlock() {
+  const raycaster = new THREE.Raycaster();
+  raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+  return raycaster.intersectObjects(blocks)[0];
+}
 
-// Game loop
+function breakBlock() {
+  const hit = getTargetBlock();
+  if (!hit || hit.distance > 6) return;
+
+  scene.remove(hit.object);
+  blocks = blocks.filter(block => block !== hit.object);
+}
+
+function placeBlock() {
+  const hit = getTargetBlock();
+  if (!hit || hit.distance > 6) return;
+
+  const position = hit.object.position.clone().add(hit.face.normal);
+
+  if (blocks.some(b => b.position.distanceTo(position) < 0.1)) return;
+
+  addBlock(
+    Math.round(position.x),
+    Math.round(position.y),
+    Math.round(position.z),
+    selected
+  );
+}
+
 function animate() {
   requestAnimationFrame(animate);
 
-  physics();
+  const speed = 0.09;
+  const direction = new THREE.Vector3();
+
+  if (keys["w"] || move.forward) direction.z -= 1;
+  if (keys["s"] || move.back) direction.z += 1;
+  if (keys["a"] || move.left) direction.x -= 1;
+  if (keys["d"] || move.right) direction.x += 1;
+
+  direction.normalize();
+  direction.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+
+  player.addScaledVector(direction, speed);
   updateCamera();
 
   renderer.render(scene, camera);
 }
 
-window.addEventListener("resize", () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
+window.startGGWorld = function () {
+  if (started) return;
 
-animate();
+  const root = document.getElementById("gg-game");
+  if (!root) {
+    console.error("GGMAXCRAFT: gg-game not found");
+    return;
+  }
 
+  started = true;
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87ceeb);
+
+  camera = new THREE.PerspectiveCamera(
+    75,
+    root.clientWidth / root.clientHeight,
+    0.1,
+    1000
+  );
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(root.clientWidth, root.clientHeight);
+  root.appendChild(renderer.domElement);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x667755, 2));
+
+  const sun = new THREE.DirectionalLight(0xffffff, 2);
+  sun.position.set(10, 20, 10);
+  scene.add(sun);
+
+  createWorld();
+  setupControls();
+  updateCamera();
+  animate();
+
+  window.addEventListener("resize", () => {
+    const width = root.clientWidth;
+    const height = root.clientHeight;
+    if (!width || !height) return;
+
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height);
+  });
+};
