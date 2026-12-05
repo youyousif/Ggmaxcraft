@@ -3,13 +3,12 @@
 <html lang="ar">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GGMAXCRAFT</title>
   <link rel="stylesheet" href="./Style.css">
   <link rel="stylesheet" href="./Gg-world.css">
 </head>
 <body>
-
   <div id="home" class="screen">
     <h1>GGMAXCRAFT</h1>
     <p>عالمك، مغامرتك، إبداعك</p>
@@ -26,19 +25,16 @@
 
   <div id="settings" class="screen hidden">
     <h2>الإعدادات</h2>
-    <label>اسم اللاعب</label>
-    <input id="playerName" maxlength="18" placeholder="اكتب اسمك">
-    <button onclick="showScreen('home')">حفظ ورجوع</button>
+    <input id="playerName" placeholder="اسم اللاعب" maxlength="18">
+    <button onclick="showScreen('home')">رجوع</button>
   </div>
 
   <div id="game" class="screen hidden">
     <div id="gg-game"></div>
-
     <div id="game-top">
       <span>GGMAXCRAFT</span>
       <button onclick="showScreen('home')">القائمة</button>
     </div>
-
     <div id="hotbar">
       <button class="slot">🟫</button>
       <button class="slot">🟩</button>
@@ -50,7 +46,6 @@
       <button class="slot">⚒️</button>
       <button class="slot">🎒</button>
     </div>
-
     <div id="controls">
       <div class="movement">
         <button data-move="forward">▲</button>
@@ -60,7 +55,6 @@
           <button data-move="right">▶</button>
         </div>
       </div>
-
       <div class="actions">
         <button id="gg-break">تكسير</button>
         <button id="gg-place">بناء</button>
@@ -70,24 +64,26 @@
 
   <script>
     function showScreen(id) {
-      document.querySelectorAll('.screen').forEach(screen => {
-        screen.classList.add('hidden');
-      });
+      document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
       document.getElementById(id).classList.remove('hidden');
     }
 
-    function startGame() {
+    async function startGame() {
       showScreen('game');
-      setTimeout(() => {
-        if (typeof window.startGGWorld === 'function') {
+      try {
+        const engine = await import('./Gg-world.js');
+        if (typeof engine.startGGWorld === 'function') {
+          engine.startGGWorld();
+        } else if (typeof window.startGGWorld === 'function') {
           window.startGGWorld();
         } else {
-          alert('لم يتم تحميل محرك العالم. تحقق من Gg-world.js');
+          throw new Error('دالة تشغيل العالم غير موجودة');
         }
-      }, 300);
+      } catch (error) {
+        console.error('GGMAXCRAFT:', error);
+        alert('فشل تحميل المحرك: ' + error.message);
+      }
     }
   </script>
-
-  <script type="module" src="./Gg-world.js"></script>
 </body>
 </html>
