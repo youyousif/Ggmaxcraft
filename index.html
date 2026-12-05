@@ -10,12 +10,38 @@
 
   <div id="crosshair">+</div>
 
+  <!-- الشريط العلوي الكامل المطابق لصورتك -->
   <div id="topBar">
+    <button class="top-btn" onclick="toggleModal('playersModal')">Players</button>
     <button class="top-btn" id="btnF5" onclick="toggleF5()">F5</button>
-    <button class="top-btn" onclick="toggleBlocks()">Blocks [E]</button>
+    <button class="top-btn" onclick="toggleFullscreen()">Fullscreen</button>
+    <button class="top-btn" onclick="toggleModal('chatModal')">Chat</button>
+    <button class="top-btn" id="btnMic" onclick="toggleMic()">Mic: off</button>
+    <button class="top-btn" onclick="toggleModal('blocksModal')">Blocks [E]</button>
+    <button class="top-btn" onclick="toggleModal('menuModal')">Menu</button>
   </div>
 
-  <div id="blocksModal">
+  <!-- نافذة اللاعبين -->
+  <div id="playersModal" class="modal">
+    <strong>اللاعبون المتصلون (1):</strong>
+    <ul style="padding-right: 18px; margin: 8px 0;">
+      <li>Yousid123 (أنت)</li>
+    </ul>
+  </div>
+
+  <!-- نافذة الدردشة -->
+  <div id="chatModal" class="modal">
+    <div id="chatLog">
+      <div>[النظام]: مرحباً بك في Ggmaxcraft!</div>
+    </div>
+    <div style="display: flex; gap: 4px;">
+      <input id="chatInput" type="text" placeholder="اكتب رسالة..." style="flex:1; padding: 5px; border-radius: 4px; border: none;">
+      <button onclick="sendChat()" style="padding: 5px 10px; background: #4ade80; border: none; border-radius: 4px;">إرسال</button>
+    </div>
+  </div>
+
+  <!-- نافذة المكعبات -->
+  <div id="blocksModal" class="modal">
     <strong>اختر المكعب:</strong>
     <div class="block-grid">
       <div class="block-item selected" onclick="selectBlock(0x4caf50, this)" style="background:#2e7d32;">عشب</div>
@@ -25,6 +51,14 @@
     </div>
   </div>
 
+  <!-- نافذة القائمة Menu -->
+  <div id="menuModal" class="modal">
+    <strong>القائمة (Menu)</strong>
+    <button class="menu-btn" style="background: #3b82f6;" onclick="resetSpawn()">العودة لنقطة البداية</button>
+    <button class="menu-btn" style="background: #ef4444;" onclick="location.reload()">إعادة تشغيل الساحة</button>
+  </div>
+
+  <!-- أزرار التحكم -->
   <button class="ctrl" style="bottom: 85px; left: 65px;" id="btnW">⬆️</button>
   <button class="ctrl" style="bottom: 20px; left: 65px;" id="btnS">⬇️</button>
   <button class="ctrl" style="bottom: 52px; left: 15px;" id="btnA">⬅️</button>
