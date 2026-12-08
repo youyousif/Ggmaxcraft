@@ -1,0 +1,101 @@
+:root {
+  --edge: clamp(8px, 1.7vmin, 18px);
+  --map-size: clamp(78px, 22vmin, 145px);
+  --hotbar-size: clamp(25px, min(8.4vw, 10vmin), 56px);
+  --action-size: clamp(37px, 11vmin, 61px);
+  --inventory-slot: clamp(24px, calc((100vw - 62px) / 9), 40px);
+  --field-glass: rgba(40, 46, 38, .74);
+  --field-rim: rgba(204, 216, 191, .47);
+  --field-text: #f1f3e8;
+}
+
+#gg-game-ui { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+#gg-top { position: absolute; top: max(var(--edge), env(safe-area-inset-top)); right: max(var(--edge), env(safe-area-inset-right)); left: calc(var(--map-size) + 3 * var(--edge)); z-index: 1; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 5px; }
+.gg-button { appearance: none; border: 1px solid var(--field-rim); border-radius: 4px; background: var(--field-glass); color: var(--field-text); font: inherit; padding: .55em .72em; cursor: pointer; text-shadow: 1px 1px rgba(20, 24, 20, .9); pointer-events: auto; }
+#gg-top .gg-button { min-height: 32px; font: 600 clamp(11px, 2.65vmin, 14px) / 1.25 Tahoma, sans-serif; white-space: nowrap; }
+.gg-button:hover, .gg-button:focus-visible { border-color: #f0f4da; background: rgba(78, 91, 68, .92); }
+.gg-button:active { transform: translateY(1px); }
+.gg-button[aria-pressed="true"] { border-color: #cce9a3; color: #e8f6bb; background: rgba(58, 87, 49, .86); }
+.gg-button:disabled, .game-menu .btn:disabled { opacity: .55; cursor: default; }
+#gg-player-count { display: inline-block; margin-inline-start: 3px; min-width: 14px; background: rgba(220, 232, 198, .18); border-radius: 3px; color: #e2eccd; }
+
+#gg-map-panel { position: absolute; top: max(var(--edge), env(safe-area-inset-top)); left: max(var(--edge), env(safe-area-inset-left)); z-index: 1; color: #fff9e6; text-shadow: 1px 1px #242921, -1px 0 #242921; }
+#gg-map-frame { position: relative; width: var(--map-size); aspect-ratio: 1; border: 3px solid #e1e4d5; box-shadow: 0 0 0 2px #232922, 0 3px 8px #171b16a6; background: #303a2e; }
+#gg-map { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+#gg-map-frame b { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); font-size: 12px; }
+#gg-coords { display: block; margin-top: 6px; font: 700 clamp(9px, 2.5vmin, 12px) / 1.2 monospace; white-space: pre; }
+
+#gg-touch { position: absolute; inset: 0; }
+#gg-look-zone { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
+#gg-joy { position: absolute; display: grid; place-items: center; left: max(var(--edge), env(safe-area-inset-left)); bottom: max(calc(var(--edge) + 3px), env(safe-area-inset-bottom)); width: clamp(87px, 28vmin, 156px); aspect-ratio: 1; border: 5px solid var(--field-rim); border-radius: 21%; background: rgba(74, 88, 69, .55); box-shadow: inset 0 0 0 3px rgba(207, 219, 204, .28); pointer-events: auto; touch-action: none; }
+#gg-knob { background: rgba(187, 205, 176, .74); width: 40%; aspect-ratio: 1; border: 3px solid rgba(218, 231, 208, .64); border-radius: 26%; box-shadow: 0 0 0 4px rgba(62, 77, 61, .58); pointer-events: none; }
+#gg-actions { position: absolute; right: max(var(--edge), env(safe-area-inset-right)); bottom: max(calc(var(--edge) + 3px), env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, var(--action-size)); grid-template-rows: repeat(4, var(--action-size)); gap: clamp(4px, 1.4vmin, 9px); justify-items: end; align-items: end; }
+.gg-action { width: var(--action-size); height: var(--action-size); border: 3px solid rgba(171, 189, 170, .65); border-radius: 18%; padding: 0; background: rgba(84, 103, 88, .73); box-shadow: inset 0 0 0 2px rgba(204, 221, 204, .42); font: 700 clamp(10px, 2.6vmin, 14px) / 1 Tahoma, sans-serif; touch-action: none; }
+.gg-action svg { display: block; width: 56%; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+#gg-fly { grid-area: 1 / 1; }
+#gg-up { grid-area: 1 / 2; }
+#gg-sprint { grid-area: 2 / 1; width: 82%; height: 82%; }
+#gg-down { grid-area: 2 / 2; }
+#gg-break { grid-area: 3 / 1; }
+#gg-place { grid-area: 3 / 2; }
+#gg-drop { grid-area: 4 / 1; }
+
+#hud:not(.game-ready) #hotbar, #hud:not(.game-ready) #bars, #hud:not(.game-ready) #mode { visibility: hidden; }
+#hotbar { bottom: max(8px, env(safe-area-inset-bottom)); z-index: 3; gap: 3px; padding: 3px; border-radius: 4px; background: rgba(26, 28, 22, .75); }
+.hslot { appearance: none; width: var(--hotbar-size); height: var(--hotbar-size); padding: 0; background: rgba(93, 97, 87, .68); border: 1px solid rgba(25, 27, 22, .8); color: #f5f4e9; pointer-events: auto; touch-action: manipulation; cursor: pointer; }
+.hslot[data-number]::before { content: attr(data-number); position: absolute; z-index: 1; left: 4px; top: 2px; font: bold max(8px, .62rem) monospace; text-shadow: 1px 1px #171914; }
+.hslot:hover { background: rgba(114, 120, 104, .87); }
+.hslot.sel { background: rgba(126, 128, 117, .88); border: 2px solid #f4f2e8; box-shadow: inset 0 0 0 1px #262922; }
+.hslot img { width: 78%; height: 78%; max-width: 43px; max-height: 43px; object-fit: contain; }
+.hslot .cnt { font-size: clamp(9px, 2.6vmin, 13px); }
+.hotbar-more { font: bold clamp(15px, 5vmin, 25px) / 1 monospace; }
+#itemname { bottom: calc(var(--hotbar-size) + 36px); }
+#bars { bottom: calc(var(--hotbar-size) + 11px); width: min(364px, 78vw); height: auto; }
+#mode { top: calc(var(--edge) + 42px); right: var(--edge); }
+#debug { z-index: 3; top: calc(var(--edge) + var(--map-size) + 24px); }
+#msgs { bottom: calc(var(--hotbar-size) + 62px); }
+
+.game-menu, .start-panel { width: min(600px, calc(100vw - 20px)); }
+.menu-options { padding: 5px 0; }
+.menu-options label { display: inline-flex; align-items: center; gap: 4px; }
+.screen-close { float: right; }
+.slot:not(.result) { width: var(--inventory-slot); height: var(--inventory-slot); }
+.slot:not(.result) img { max-width: 80%; max-height: 80%; }
+.catalog { grid-template-columns: repeat(9, var(--inventory-slot)); }
+.gg-panel { width: min(420px, calc(100vw - 24px)); max-height: 90dvh; overflow: auto; position: relative; padding: clamp(18px, 5vmin, 28px); border: 2px solid #a3b08e; box-shadow: inset 0 0 0 4px #283128, 0 14px 48px #191b16b3; background: #202921; color: #d6dfcd; letter-spacing: .01em; }
+.gg-panel h2 { margin: 4px 0 10px; color: #fbf5d8; font-size: clamp(22px, 6vmin, 32px); }
+.gg-panel p, .gg-panel label { font-size: 12px; line-height: 1.45; }
+.gg-panel .gg-eyebrow { font-size: 10px; color: #aac88f; letter-spacing: .14em; font-weight: bold; margin-top: 0; }
+.gg-panel-close { position: absolute; top: 9px; right: 9px; padding: 4px 8px; line-height: 1; font-size: 20px; }
+.gg-panel form:not(.gg-panel-actions) { display: grid; gap: 9px; }
+.gg-panel label { display: grid; gap: 3px; }
+.gg-panel input[type="text"] { min-width: 0; width: 100%; background: #171d17; border: 1px solid #728065; padding: 8px; color: #f7f5e8; user-select: text; }
+.gg-panel input::placeholder { color: #adb5a3; }
+.gg-panel-actions, .gg-room-code { display: flex; align-items: center; gap: 8px; }
+.gg-panel-actions .gg-button, .gg-room-code .gg-button { flex: 0 0 auto; font-size: 12px; }
+.gg-room-code output { color: #e9ecc5; letter-spacing: .16em; font-weight: bold; user-select: all; }
+#gg-roster { list-style: none; padding: 0; margin: 12px 0; }
+#gg-roster li { display: flex; justify-content: space-between; padding: 6px; gap: 8px; overflow-wrap: anywhere; border-bottom: 1px solid #4a5744; font-size: 12px; }
+#gg-roster li span { flex-shrink: 0; color: #b2bbaa; }
+#gg-roster .is-live { color: #cce9a3; }
+.gg-status { min-height: 1.45em; color: #c7d8b7; margin-bottom: 0; }
+#gg-chat-lines { min-height: 42px; max-height: 100px; overflow: auto; overflow-wrap: anywhere; }
+
+@media (pointer: coarse), (hover: none) {
+  #msgs { left: calc(var(--edge) + 8px); bottom: calc(clamp(87px, 28vmin, 156px) + 2 * var(--edge)); }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  #gg-joy, #gg-actions { bottom: calc(var(--hotbar-size) + var(--edge) + 20px + env(safe-area-inset-bottom)); }
+  #mode { top: calc(var(--edge) + 74px); }
+  #msgs { bottom: calc(var(--hotbar-size) + clamp(87px, 28vmin, 156px) + 30px); }
+  .controls { columns: 1; }
+  #screen-panel { max-width: calc(100vw - 16px); }
+}
+@media (max-height: 470px) and (orientation: landscape) {
+  :root { --hotbar-size: clamp(22px, min(6.4vw, 12vmin), 48px); }
+  #gg-top .gg-button { min-height: 26px; }
+  #gg-actions { grid-template-rows: repeat(4, min(var(--action-size), 11vh)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gg-button:active { transform: none; }
+}
