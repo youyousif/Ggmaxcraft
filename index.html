@@ -4443,7 +4443,7 @@ const Game = {
     $('start').classList.add('hidden'); $('death').classList.add('hidden'); $('pause').classList.add('hidden');
     $('loading').classList.remove('hidden'); $('loadtext').textContent = 'Generating world…';
     this.running = true; this.paused = false; this.ready = false; this.autosave = 0;
-    GameHud.update();
+    HUD.update();
     HUD.message('Seed: ' + this.seed + ' · Press E for inventory, Esc for menu');
   },
   stop() {
