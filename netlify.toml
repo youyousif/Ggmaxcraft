@@ -1,0 +1,9 @@
+[build]
+  publish = "public"
+
+[server]
+  path = "/api/voice"
+
+[server.scale]
+  min = 0
+  max = 1
