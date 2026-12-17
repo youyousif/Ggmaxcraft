@@ -4447,7 +4447,7 @@ const Game = {
     HUD.message('Seed: ' + this.seed + ' · Press E for inventory, Esc for menu');
   },
   stop() {
-    this.running = false; this.ready = false; Input.unlock(); Screens.close(); VoiceRoom.leave(); GameHud.closePanel(false);
+    this.running = false; this.ready = false; Input.unlock(); Screens.close(); VoiceRoom.leave(); HUD.closePanel(false);
     $('pause').classList.add('hidden'); $('start').classList.remove('hidden'); $('btn-continue').disabled = !Save.hasSave();
     Dimensions.reset(this.seed); Entities.clear(); Mobs.clear(); GameHud.update();
   },
