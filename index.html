@@ -4388,7 +4388,7 @@ const Menus = {
     $('btn-respawn').addEventListener('click', () => Player.respawn());
     Events.on('unlock', () => {
       if (Screens.suppressUnlock) { Screens.suppressUnlock = false; return; }
-      if (Game.running && !Screens.isOpen() && !GameHud.panelOpen() && !player.dead && !Game.paused && Game.ready) Game.pause();
+      if (Game.running && !Screens.isOpen() && !HUD.panelOpen() && !player.dead && !Game.paused && Game.ready) Game.pause();
     });
   }
 };
